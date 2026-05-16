@@ -1,0 +1,54 @@
+{
+  "name": "base-saas-portal",
+  "version": "1.0.0",
+  "description": "Base SaaS Portal - A reusable, scalable SaaS template with React frontend and serverless Node.js backend",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:app": "concurrently --kill-others-on-fail \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:docs\"",
+    "dev:infra:up": "docker compose up -d postgres redis",
+    "dev:infra:down": "docker compose stop postgres redis",
+    "dev:infra:reset": "docker compose down -v --remove-orphans",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:docs": "node scripts/docs-dev-server.js",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && npm run build",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "cd frontend && npm test",
+    "test:backend": "cd backend && npm test",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:backend": "cd backend && npm run lint",
+    "deploy:staging": "cd backend && npx serverless deploy --stage staging",
+    "deploy:production": "cd backend && npx serverless deploy --stage production",
+    "db:migrate": "node scripts/run-backend-npm.js db:migrate",
+    "db:seed": "node scripts/run-backend-npm.js db:seed",
+    "db:generate": "node scripts/run-backend-npm.js db:generate",
+    "user:make-admin": "cd backend && npm run user:make-admin --",
+    "setup": "npm install && npm run db:generate",
+    "security:audit": "npm run security:audit:backend && npm run security:audit:frontend",
+    "security:audit:backend": "cd backend && npm run security:audit",
+    "security:audit:frontend": "cd frontend && npm run security:audit"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "overrides": {
+    "qs": "^6.14.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "license": "MIT"
+}

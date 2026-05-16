@@ -1,0 +1,2522 @@
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { useAuth } from '../contexts/AuthContext';
+import { simulationsApi } from '../utils/api';
+import {
+  alpha,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  Grid,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  MenuItem,
+  Paper,
+  Radio,
+  RadioGroup,
+  Select,
+  Slider,
+  Snackbar,
+  Switch,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import {
+  AccountBalance,
+  Add as AddIcon,
+  Calculate,
+  Close as CloseIcon,
+  CompareArrows as CompareIcon,
+  ContentCopy as CopyIcon,
+  Delete as DeleteIcon,
+  Edit as EditIcon,
+  Euro,
+  FolderOpen as LoadIcon,
+  Group as GroupIcon,
+  Home,
+  Info,
+  LocationOn,
+  Save as SaveIcon,
+  TrendingUp,
+  Visibility as ViewIcon,
+} from '@mui/icons-material';
+import {
+  LineChart, Line, AreaChart, Area, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
+} from 'recharts';
+import MainLayout from '../components/Layout/MainLayout';
+
+// Tax regime constants
+const TAX_REGIMES = {
+  LOCATION_NUE: {
+    MICRO_FONCIER: { abatement: 0.30, threshold: 15000 },
+    REEL: { abatement: 0 },
+  },
+  LMNP: {
+    MICRO_BIC: { abatement: 0.50, threshold: 77700 },
+    REEL: { abatement: 0 },
+  },
+};
+
+// Helper to format currency
+const formatCurrency = (value) => {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+};
+
+// Helper to format percentage
+const formatPercent = (value, decimals = 2) => {
+  return `${value.toFixed(decimals)} %`;
+};
+
+// Calculate monthly loan payment (annuity formula)
+const calculateMonthlyPayment = (principal, annualRate, years) => {
+  if (principal <= 0 || years <= 0) return 0;
+  if (annualRate <= 0) return principal / (years * 12);
+  
+  const monthlyRate = annualRate / 100 / 12;
+  const numPayments = years * 12;
+  return (principal * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) /
+    (Math.pow(1 + monthlyRate, numPayments) - 1);
+};
+
+function InputSection({ title, icon, children }) {
+  return (
+    <Card sx={{ mb: 3, borderRadius: 3 }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
+          {icon}
+          <Typography variant="h6" fontWeight={600}>
+            {title}
+          </Typography>
+        </Box>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+function NumericInput({ label, value, onChange, suffix, prefix, helperText, tooltip, min = 0, max, step = 1, ...props }) {
+  const [displayValue, setDisplayValue] = useState(value?.toString() ?? '');
+
+  // Sync displayValue when value prop changes externally
+  useEffect(() => {
+    const numDisplay = displayValue === '' ? '' : parseFloat(displayValue);
+    if (value !== numDisplay && !(displayValue === '' && value === 0)) {
+      setDisplayValue(value?.toString() ?? '');
+    }
+  }, [value]);
+
+  const handleChange = (e) => {
+    const raw = e.target.value;
+    
+    // Allow empty field
+    if (raw === '') {
+      setDisplayValue('');
+      onChange(0);
+      return;
+    }
+
+    // Remove leading zeros (except for decimals like "0.5")
+    let cleaned = raw;
+    if (/^0[0-9]/.test(cleaned)) {
+      cleaned = cleaned.replace(/^0+/, '') || '0';
+    }
+
+    const num = parseFloat(cleaned);
+    if (!isNaN(num)) {
+      setDisplayValue(cleaned);
+      onChange(num);
+    }
+  };
+
+  const handleBlur = () => {
+    // On blur, normalize the display to the actual value
+    if (displayValue === '') {
+      setDisplayValue('0');
+    } else {
+      const num = parseFloat(displayValue);
+      if (!isNaN(num)) {
+        setDisplayValue(num.toString());
+      }
+    }
+  };
+
+  return (
+    <Box>
+      {tooltip && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+          <Typography variant="body2" color="text.secondary">{label}</Typography>
+          <Tooltip title={tooltip} arrow placement="top">
+            <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+          </Tooltip>
+        </Box>
+      )}
+      <TextField
+        fullWidth
+        label={tooltip ? undefined : label}
+        type="number"
+        value={displayValue}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        InputProps={{
+          startAdornment: prefix && <InputAdornment position="start">{prefix}</InputAdornment>,
+          endAdornment: suffix && <InputAdornment position="end">{suffix}</InputAdornment>,
+        }}
+        inputProps={{ min, max, step }}
+        helperText={helperText}
+        variant="outlined"
+        size="small"
+        {...props}
+      />
+    </Box>
+  );
+}
+
+function ResultCard({ label, value, subtitle, color = 'primary', tooltip }) {
+  const content = (
+    <Paper
+      elevation={0}
+      sx={(theme) => ({
+        p: 2.5,
+        borderRadius: 3,
+        backgroundColor: alpha(theme.palette[color].main, 0.08),
+        border: `1px solid ${alpha(theme.palette[color].main, 0.2)}`,
+        height: '100%',
+      })}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+        <Typography variant="body2" color="text.secondary" fontWeight={500}>
+          {label}
+        </Typography>
+        {tooltip && (
+          <Tooltip title={tooltip} arrow placement="top">
+            <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+          </Tooltip>
+        )}
+      </Box>
+      <Typography variant="h5" fontWeight={700} color={`${color}.main`}>
+        {value}
+      </Typography>
+      {subtitle && (
+        <Typography variant="caption" color="text.secondary">
+          {subtitle}
+        </Typography>
+      )}
+    </Paper>
+  );
+
+  return content;
+}
+
+export default function SimulateurPage() {
+  const { t } = useTranslation();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+
+  // View mode: 'projects' (list/select) | 'simulator' (edit project) | 'compare' (side by side)
+  const [viewMode, setViewMode] = useState('projects');
+  
+  // Auto-save state
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState(null);
+
+  // Project metadata
+  const [projectName, setProjectName] = useState('');
+  const [projectAddress, setProjectAddress] = useState('');
+
+  // Acquisition inputs
+  const [prixAchat, setPrixAchat] = useState(200000);
+  const [fraisNotaire, setFraisNotaire] = useState(7.5);
+  const [travaux, setTravaux] = useState(0);
+  const [fraisAgence, setFraisAgence] = useState(0); // Agency fees at purchase
+  const [surface, setSurface] = useState(80); // Surface in m²
+  const [subventions, setSubventions] = useState(0); // MaPrimeRénov, etc.
+  const [ecoPTZ, setEcoPTZ] = useState(0); // Éco-PTZ (zero-rate loan)
+
+  // Financing inputs
+  const [apportPersonnel, setApportPersonnel] = useState(40000);
+  const [tauxInteret, setTauxInteret] = useState(3.5);
+  const [dureeEmprunt, setDureeEmprunt] = useState(20);
+  const [fraisDossier, setFraisDossier] = useState(500); // Bank file fees
+  const [fraisGarantie, setFraisGarantie] = useState(1); // Guarantee fees (% of loan)
+  const [fraisCourtage, setFraisCourtage] = useState(0); // Broker fees
+  const [assuranceEmprunteur, setAssuranceEmprunteur] = useState(0.3); // % of loan per year
+
+  // Rental mode: 'classique' or 'saisonniere' (default to seasonal)
+  const [rentalMode, setRentalMode] = useState('saisonniere');
+
+  // Revenue inputs - Classic rental
+  const [loyerMensuel, setLoyerMensuel] = useState(800);
+  const [vacanceLocative, setVacanceLocative] = useState(4);
+
+  // Revenue inputs - Seasonal rental
+  const [loyerAnnuelSaison, setLoyerAnnuelSaison] = useState(15000);
+  const [commissionPlateforme, setCommissionPlateforme] = useState(15); // Airbnb ~15%
+  const [fraisMenageAnnuel, setFraisMenageAnnuel] = useState(1500);
+  const [fraisLinge, setFraisLinge] = useState(500);
+  const [taxeSejour, setTaxeSejour] = useState(300);
+  const [conciergerie, setConciergerie] = useState(0); // % of revenue
+
+  // Common charges
+  const [chargesCopro, setChargesCopro] = useState(100);
+  const [taxeFonciere, setTaxeFonciere] = useState(1200);
+  const [assurancePNO, setAssurancePNO] = useState(150);
+  const [gestionLocative, setGestionLocative] = useState(0);
+  const [assuranceGLI, setAssuranceGLI] = useState(0); // Garantie Loyers Impayés (% loyer)
+  const [provisionTravaux, setProvisionTravaux] = useState(0); // Annual maintenance provision
+  const [comptable, setComptable] = useState(0); // Accountant fees (régime réel)
+  const [CFE, setCFE] = useState(0); // Cotisation Foncière des Entreprises (LMNP)
+
+  // Resale inputs
+  const [prixRevente, setPrixRevente] = useState(220000);
+  const [anneeRevente, setAnneeRevente] = useState(10);
+  const [fraisReventePercent, setFraisReventePercent] = useState(6); // Agency fees at resale (%)
+
+  // Tax regime
+  const [locationType, setLocationType] = useState('LOCATION_NUE');
+  const [taxRegime, setTaxRegime] = useState('MICRO_FONCIER');
+
+  // Multi-investor mode
+  const [multiInvestor, setMultiInvestor] = useState(false);
+  const [investors, setInvestors] = useState([
+    { name: 'Investisseur 1', percent: 50 },
+    { name: 'Investisseur 2', percent: 50 },
+  ]);
+
+  // Projects management
+  const [projects, setProjects] = useState([]);
+  const [currentProjectId, setCurrentProjectId] = useState(null);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  
+  // Create project dialog
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [newProjectAddress, setNewProjectAddress] = useState('');
+  
+  // Compare mode
+  const [projectsToCompare, setProjectsToCompare] = useState([]);
+  
+  // UI state
+  const [snackbar, setSnackbar] = useState({ open: false, message: '' });
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState(null);
+
+  // Get current state as object
+  const getCurrentState = useCallback(() => ({
+    projectName, projectAddress,
+    prixAchat, fraisNotaire, travaux, fraisAgence, surface, subventions, ecoPTZ, rentalMode,
+    loyerMensuel, vacanceLocative, loyerAnnuelSaison,
+    commissionPlateforme, fraisMenageAnnuel, fraisLinge, taxeSejour, conciergerie,
+    chargesCopro, taxeFonciere, assurancePNO, gestionLocative,
+    assuranceGLI, provisionTravaux, comptable, CFE,
+    prixRevente, anneeRevente, fraisReventePercent,
+    apportPersonnel, tauxInteret, dureeEmprunt,
+    fraisDossier, fraisGarantie, fraisCourtage, assuranceEmprunteur,
+    locationType, taxRegime, multiInvestor, investors,
+  }), [
+    projectName, projectAddress,
+    prixAchat, fraisNotaire, travaux, fraisAgence, surface, subventions, ecoPTZ, rentalMode,
+    loyerMensuel, vacanceLocative, loyerAnnuelSaison,
+    commissionPlateforme, fraisMenageAnnuel, fraisLinge, taxeSejour, conciergerie,
+    chargesCopro, taxeFonciere, assurancePNO, gestionLocative,
+    assuranceGLI, provisionTravaux, comptable, CFE,
+    prixRevente, anneeRevente, fraisReventePercent,
+    apportPersonnel, tauxInteret, dureeEmprunt,
+    fraisDossier, fraisGarantie, fraisCourtage, assuranceEmprunteur,
+    locationType, taxRegime, multiInvestor, investors,
+  ]);
+
+  // Load state from object
+  const loadState = useCallback((state) => {
+    if (state.projectName !== undefined) setProjectName(state.projectName);
+    if (state.projectAddress !== undefined) setProjectAddress(state.projectAddress);
+    if (state.prixAchat !== undefined) setPrixAchat(state.prixAchat);
+    if (state.fraisNotaire !== undefined) setFraisNotaire(state.fraisNotaire);
+    if (state.travaux !== undefined) setTravaux(state.travaux);
+    if (state.fraisAgence !== undefined) setFraisAgence(state.fraisAgence);
+    if (state.surface !== undefined) setSurface(state.surface);
+    if (state.subventions !== undefined) setSubventions(state.subventions);
+    if (state.ecoPTZ !== undefined) setEcoPTZ(state.ecoPTZ);
+    if (state.rentalMode !== undefined) setRentalMode(state.rentalMode);
+    if (state.loyerMensuel !== undefined) setLoyerMensuel(state.loyerMensuel);
+    if (state.vacanceLocative !== undefined) setVacanceLocative(state.vacanceLocative);
+    if (state.loyerAnnuelSaison !== undefined) setLoyerAnnuelSaison(state.loyerAnnuelSaison);
+    if (state.commissionPlateforme !== undefined) setCommissionPlateforme(state.commissionPlateforme);
+    if (state.fraisMenageAnnuel !== undefined) setFraisMenageAnnuel(state.fraisMenageAnnuel);
+    if (state.fraisLinge !== undefined) setFraisLinge(state.fraisLinge);
+    if (state.taxeSejour !== undefined) setTaxeSejour(state.taxeSejour);
+    if (state.conciergerie !== undefined) setConciergerie(state.conciergerie);
+    if (state.chargesCopro !== undefined) setChargesCopro(state.chargesCopro);
+    if (state.taxeFonciere !== undefined) setTaxeFonciere(state.taxeFonciere);
+    if (state.assurancePNO !== undefined) setAssurancePNO(state.assurancePNO);
+    if (state.gestionLocative !== undefined) setGestionLocative(state.gestionLocative);
+    if (state.assuranceGLI !== undefined) setAssuranceGLI(state.assuranceGLI);
+    if (state.provisionTravaux !== undefined) setProvisionTravaux(state.provisionTravaux);
+    if (state.comptable !== undefined) setComptable(state.comptable);
+    if (state.CFE !== undefined) setCFE(state.CFE);
+    if (state.prixRevente !== undefined) setPrixRevente(state.prixRevente);
+    if (state.anneeRevente !== undefined) setAnneeRevente(state.anneeRevente);
+    if (state.fraisReventePercent !== undefined) setFraisReventePercent(state.fraisReventePercent);
+    if (state.apportPersonnel !== undefined) setApportPersonnel(state.apportPersonnel);
+    if (state.tauxInteret !== undefined) setTauxInteret(state.tauxInteret);
+    if (state.dureeEmprunt !== undefined) setDureeEmprunt(state.dureeEmprunt);
+    if (state.fraisDossier !== undefined) setFraisDossier(state.fraisDossier);
+    if (state.fraisGarantie !== undefined) setFraisGarantie(state.fraisGarantie);
+    if (state.fraisCourtage !== undefined) setFraisCourtage(state.fraisCourtage);
+    if (state.assuranceEmprunteur !== undefined) setAssuranceEmprunteur(state.assuranceEmprunteur);
+    if (state.locationType !== undefined) setLocationType(state.locationType);
+    if (state.taxRegime !== undefined) setTaxRegime(state.taxRegime);
+    if (state.multiInvestor !== undefined) setMultiInvestor(state.multiInvestor);
+    if (state.investors !== undefined) setInvestors(state.investors);
+  }, []);
+
+  // Load projects from API on mount
+  useEffect(() => {
+    if (isAuthenticated) {
+      setProjectsLoading(true);
+      simulationsApi.list()
+        .then(res => {
+          const sims = res.data?.data?.simulations || [];
+          const loadedProjects = sims.map(s => ({
+            id: s.id,
+            name: s.name,
+            address: s.data?.projectAddress || '',
+            date: new Date(s.createdAt).toLocaleDateString('fr-FR'),
+            updatedAt: s.updatedAt,
+            data: s.data,
+          }));
+          setProjects(loadedProjects);
+          setProjectsLoading(false);
+        })
+        .catch(err => {
+          console.warn('Failed to load projects from API', err);
+          setProjectsLoading(false);
+        });
+    } else {
+      setProjectsLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  // Reset taxRegime when locationType changes
+  useEffect(() => {
+    if (locationType === 'LOCATION_NUE' && !['MICRO_FONCIER', 'REEL'].includes(taxRegime)) {
+      setTaxRegime('MICRO_FONCIER');
+    } else if (locationType === 'LMNP' && !['MICRO_BIC', 'REEL'].includes(taxRegime)) {
+      setTaxRegime('MICRO_BIC');
+    }
+  }, [locationType, taxRegime]);
+
+  // Mark as unsaved when data changes (only in simulator mode with a project)
+  useEffect(() => {
+    if (viewMode === 'simulator' && currentProjectId) {
+      setHasUnsavedChanges(true);
+    }
+  }, [
+    prixAchat, fraisNotaire, travaux, fraisAgence, surface, subventions, ecoPTZ,
+    loyerMensuel, vacanceLocative, loyerAnnuelSaison, commissionPlateforme,
+    fraisMenageAnnuel, fraisLinge, taxeSejour, conciergerie,
+    chargesCopro, taxeFonciere, assurancePNO, gestionLocative,
+    assuranceGLI, provisionTravaux, comptable, CFE,
+    prixRevente, anneeRevente, fraisReventePercent,
+    apportPersonnel, tauxInteret, dureeEmprunt,
+    fraisDossier, fraisGarantie, fraisCourtage, assuranceEmprunteur,
+    locationType, taxRegime, multiInvestor, investors,
+    rentalMode, projectAddress,
+  ]);
+
+  // Auto-save with debounce
+  useEffect(() => {
+    if (!hasUnsavedChanges || !currentProjectId || !isAuthenticated) return;
+    
+    const timeoutId = setTimeout(async () => {
+      setIsSaving(true);
+      try {
+        const state = getCurrentState();
+        await simulationsApi.update(currentProjectId, { data: state });
+        setProjects(prev => prev.map(p => 
+          p.id === currentProjectId 
+            ? { ...p, data: state, address: state.projectAddress || '', date: new Date().toLocaleDateString('fr-FR') }
+            : p
+        ));
+        setHasUnsavedChanges(false);
+        setLastSaved(new Date());
+      } catch (err) {
+        console.error('Auto-save failed', err);
+        setSnackbar({ open: true, message: 'Erreur de sauvegarde automatique' });
+      } finally {
+        setIsSaving(false);
+      }
+    }, 2000); // 2 second debounce
+    
+    return () => clearTimeout(timeoutId);
+  }, [hasUnsavedChanges, currentProjectId, isAuthenticated, getCurrentState]);
+
+  // Create new project
+  const handleCreateProject = useCallback(async () => {
+    if (!newProjectName.trim()) return;
+    
+    try {
+      const initialState = {
+        projectName: newProjectName.trim(),
+        projectAddress: newProjectAddress.trim(),
+        prixAchat: 200000,
+        fraisNotaire: 7.5,
+        travaux: 0,
+        fraisAgence: 0,
+        surface: 80,
+        subventions: 0,
+        ecoPTZ: 0,
+        rentalMode: 'saisonniere',
+        loyerMensuel: 800,
+        vacanceLocative: 4,
+        loyerAnnuelSaison: 15000,
+        commissionPlateforme: 15,
+        fraisMenageAnnuel: 1500,
+        fraisLinge: 500,
+        taxeSejour: 300,
+        conciergerie: 0,
+        chargesCopro: 100,
+        taxeFonciere: 1200,
+        assurancePNO: 150,
+        gestionLocative: 0,
+        assuranceGLI: 0,
+        provisionTravaux: 0,
+        comptable: 0,
+        CFE: 0,
+        prixRevente: 220000,
+        anneeRevente: 10,
+        fraisReventePercent: 6,
+        apportPersonnel: 40000,
+        tauxInteret: 3.5,
+        dureeEmprunt: 20,
+        fraisDossier: 500,
+        fraisGarantie: 1,
+        fraisCourtage: 0,
+        assuranceEmprunteur: 0.3,
+        locationType: 'LOCATION_NUE',
+        taxRegime: 'MICRO_FONCIER',
+        multiInvestor: false,
+        investors: [{ name: 'Investisseur 1', percent: 50 }, { name: 'Investisseur 2', percent: 50 }],
+      };
+      
+      const res = await simulationsApi.create({
+        name: newProjectName.trim(),
+        data: initialState,
+      });
+      
+      const proj = res.data?.data?.simulation;
+      if (proj) {
+        const newProject = {
+          id: proj.id,
+          name: proj.name,
+          address: newProjectAddress.trim(),
+          date: new Date(proj.createdAt).toLocaleDateString('fr-FR'),
+          data: proj.data,
+        };
+        setProjects(prev => [newProject, ...prev]);
+        
+        // Load the new project
+        loadState(initialState);
+        setProjectName(newProjectName.trim());
+        setProjectAddress(newProjectAddress.trim());
+        setCurrentProjectId(proj.id);
+        setHasUnsavedChanges(false);
+        setViewMode('simulator');
+        setSnackbar({ open: true, message: `Projet "${newProjectName}" créé` });
+      }
+      
+      setCreateDialogOpen(false);
+      setNewProjectName('');
+      setNewProjectAddress('');
+    } catch (err) {
+      console.error('Failed to create project', err);
+      setSnackbar({ open: true, message: 'Erreur lors de la création du projet' });
+    }
+  }, [newProjectName, newProjectAddress, loadState]);
+
+  // Select and load a project
+  const handleSelectProject = useCallback((proj) => {
+    loadState(proj.data);
+    setProjectName(proj.name);
+    setProjectAddress(proj.data?.projectAddress || '');
+    setCurrentProjectId(proj.id);
+    setHasUnsavedChanges(false);
+    setViewMode('simulator');
+  }, [loadState]);
+
+  // Delete a project
+  const handleDeleteProject = useCallback(async () => {
+    if (!projectToDelete) return;
+    
+    try {
+      await simulationsApi.delete(projectToDelete.id);
+      setProjects(prev => prev.filter(p => p.id !== projectToDelete.id));
+      
+      // If we deleted the current project, go back to projects view
+      if (currentProjectId === projectToDelete.id) {
+        setCurrentProjectId(null);
+        setViewMode('projects');
+      }
+      
+      // Remove from comparison if selected
+      setProjectsToCompare(prev => prev.filter(p => p.id !== projectToDelete.id));
+      
+      setSnackbar({ open: true, message: `Projet "${projectToDelete.name}" supprimé` });
+    } catch (err) {
+      console.error('Failed to delete project', err);
+      setSnackbar({ open: true, message: 'Erreur lors de la suppression' });
+    } finally {
+      setDeleteConfirmOpen(false);
+      setProjectToDelete(null);
+    }
+  }, [projectToDelete, currentProjectId]);
+
+  // Toggle project for comparison
+  const toggleProjectForCompare = useCallback((proj) => {
+    setProjectsToCompare(prev => {
+      const isSelected = prev.some(p => p.id === proj.id);
+      if (isSelected) {
+        return prev.filter(p => p.id !== proj.id);
+      } else if (prev.length < 2) {
+        return [...prev, proj];
+      } else {
+        // Replace the first one
+        return [prev[1], proj];
+      }
+    });
+  }, []);
+
+  // Start comparison
+  const handleStartComparison = useCallback(() => {
+    if (projectsToCompare.length === 2) {
+      setViewMode('compare');
+    }
+  }, [projectsToCompare]);
+
+  // Go back to projects list
+  const handleBackToProjects = useCallback(() => {
+    setViewMode('projects');
+  }, []);
+
+  // Calculate project metrics for comparison
+  const calculateProjectMetrics = useCallback((data) => {
+    if (!data) return null;
+    
+    const fraisNotaireAmount = data.prixAchat * (data.fraisNotaire / 100);
+    const fraisGarantieAmount = Math.max(0, data.prixAchat - data.apportPersonnel) * ((data.fraisGarantie || 1) / 100);
+    const investissementTotal = data.prixAchat + fraisNotaireAmount + (data.travaux || 0) + (data.fraisAgence || 0) + (data.fraisDossier || 500) + fraisGarantieAmount + (data.fraisCourtage || 0);
+    
+    // Loan amount (subtract subventions and ecoPTZ)
+    const montantEmprunt = Math.max(0, investissementTotal - data.apportPersonnel - (data.subventions || 0) - (data.ecoPTZ || 0));
+    
+    const mensualiteCredit = calculateMonthlyPayment(montantEmprunt, data.tauxInteret || 3.5, data.dureeEmprunt || 20);
+    const assuranceEmprunteurAnnuelle = montantEmprunt * ((data.assuranceEmprunteur || 0.3) / 100);
+    
+    let loyerAnnuelBrut, loyerAnnuelNet, chargesSaisonnieres = 0;
+    
+    if (data.rentalMode === 'classique') {
+      loyerAnnuelBrut = (data.loyerMensuel || 800) * 12;
+      const tauxOccupation = (100 - (data.vacanceLocative || 4)) / 100;
+      loyerAnnuelNet = loyerAnnuelBrut * tauxOccupation;
+    } else {
+      loyerAnnuelBrut = data.loyerAnnuelSaison || 15000;
+      const commissionAmount = loyerAnnuelBrut * ((data.commissionPlateforme || 15) / 100);
+      // Note: taxeSejour removed from calculation per user request
+      chargesSaisonnieres = commissionAmount + (data.fraisMenageAnnuel || 0) + (data.fraisLinge || 0);
+      if (data.conciergerie > 0) {
+        chargesSaisonnieres += loyerAnnuelBrut * (data.conciergerie / 100);
+      }
+      loyerAnnuelNet = loyerAnnuelBrut - chargesSaisonnieres;
+    }
+    
+    const totalCharges = ((data.chargesCopro || 100) * 12) + (data.taxeFonciere || 1200) + 
+                         (data.assurancePNO || 150) + (loyerAnnuelNet * ((data.gestionLocative || 0) / 100)) +
+                         (loyerAnnuelNet * ((data.assuranceGLI || 0) / 100)) + (data.provisionTravaux || 0) +
+                         (data.comptable || 0) + (data.locationType === 'LMNP' ? (data.CFE || 0) : 0) +
+                         assuranceEmprunteurAnnuelle;
+    
+    const rendementBrut = (loyerAnnuelBrut / investissementTotal) * 100;
+    const rendementNet = ((loyerAnnuelNet - totalCharges) / investissementTotal) * 100;
+    
+    const mensualiteTotale = mensualiteCredit + (assuranceEmprunteurAnnuelle / 12);
+    const cashFlowMensuel = (loyerAnnuelNet / 12) - (totalCharges / 12) - mensualiteTotale + (assuranceEmprunteurAnnuelle / 12);
+    
+    // Price per m²
+    const prixM2 = data.surface > 0 ? data.prixAchat / data.surface : 0;
+    
+    // Resale calculation
+    const anneeRevente = data.anneeRevente || 10;
+    const fraisRevente = (data.prixRevente || data.prixAchat) * ((data.fraisReventePercent || 6) / 100);
+    const plusValueBrute = (data.prixRevente || data.prixAchat) - data.prixAchat - (data.travaux || 0);
+    const plusValueNette = plusValueBrute - fraisRevente;
+    const cashFlowCumule = cashFlowMensuel * 12 * anneeRevente;
+    const gainTotal = plusValueNette + cashFlowCumule;
+    
+    return {
+      investissementTotal,
+      montantEmprunt,
+      mensualiteCredit,
+      mensualiteTotale,
+      loyerAnnuelBrut,
+      loyerAnnuelNet,
+      totalCharges,
+      rendementBrut,
+      rendementNet,
+      cashFlowMensuel,
+      cashFlowAnnuel: cashFlowMensuel * 12,
+      prixM2,
+      plusValueBrute,
+      plusValueNette,
+      cashFlowCumule,
+      gainTotal,
+      anneeRevente,
+    };
+  }, []);
+
+  // Copy share link
+  const handleCopyLink = useCallback(async () => {
+    const state = getCurrentState();
+    const params = new URLSearchParams();
+    Object.entries(state).forEach(([key, value]) => {
+      if (typeof value === 'object') {
+        params.set(key, JSON.stringify(value));
+      } else {
+        params.set(key, String(value));
+      }
+    });
+    const url = `${window.location.origin}/simulateur?${params.toString()}`;
+    
+    try {
+      await navigator.clipboard.writeText(url);
+      setSnackbar({ open: true, message: 'Lien copié dans le presse-papier' });
+    } catch (err) {
+      // Fallback for HTTP or unsupported browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = url;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        setSnackbar({ open: true, message: 'Lien copié dans le presse-papier' });
+      } catch {
+        setSnackbar({ open: true, message: 'Impossible de copier. URL: ' + url.substring(0, 50) + '...' });
+      }
+      document.body.removeChild(textArea);
+    }
+  }, [getCurrentState]);
+
+  // Load from URL params on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.toString()) {
+      const state = {};
+      params.forEach((value, key) => {
+        try {
+          state[key] = JSON.parse(value);
+        } catch {
+          state[key] = isNaN(Number(value)) ? value : Number(value);
+        }
+      });
+      if (Object.keys(state).length > 0) {
+        loadState(state);
+        // Clear URL params after loading
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+  }, [loadState]);
+
+  // Add/remove investors
+  const addInvestor = useCallback(() => {
+    if (investors.length < 5) {
+      const remaining = 100 - investors.reduce((sum, inv) => sum + inv.percent, 0);
+      setInvestors([...investors, { name: `Investisseur ${investors.length + 1}`, percent: Math.max(0, remaining) }]);
+    }
+  }, [investors]);
+
+  const removeInvestor = useCallback((index) => {
+    if (investors.length > 2) {
+      setInvestors(investors.filter((_, i) => i !== index));
+    }
+  }, [investors]);
+
+  const updateInvestor = useCallback((index, field, value) => {
+    setInvestors(investors.map((inv, i) => 
+      i === index ? { ...inv, [field]: value } : inv
+    ));
+  }, [investors]);
+
+  // Calculations
+  const calculations = useMemo(() => {
+    // Total investment (acquisition costs)
+    const fraisNotaireAmount = prixAchat * (fraisNotaire / 100);
+    const fraisGarantieAmount = Math.max(0, prixAchat - apportPersonnel) * (fraisGarantie / 100);
+    const investissementTotal = prixAchat + fraisNotaireAmount + travaux + fraisAgence + fraisDossier + fraisGarantieAmount + fraisCourtage;
+
+    // Loan amount (subtract subventions and ecoPTZ)
+    const montantEmprunt = Math.max(0, investissementTotal - apportPersonnel - subventions - ecoPTZ);
+    
+    // Monthly loan payment (principal + interest)
+    const mensualiteCredit = calculateMonthlyPayment(montantEmprunt, tauxInteret, dureeEmprunt);
+    
+    // Annual borrower insurance
+    const assuranceEmprunteurAnnuelle = montantEmprunt * (assuranceEmprunteur / 100);
+
+    // Annual revenue calculation based on rental mode
+    let loyerAnnuelBrut, loyerAnnuelNet, chargesSaisonnieres = 0;
+
+    if (rentalMode === 'classique') {
+      // Classic rental: monthly rent * 12, minus vacancy
+      loyerAnnuelBrut = loyerMensuel * 12;
+      const tauxOccupation = (100 - vacanceLocative) / 100;
+      loyerAnnuelNet = loyerAnnuelBrut * tauxOccupation;
+    } else {
+      // Seasonal rental: direct annual input minus platform fees
+      loyerAnnuelBrut = loyerAnnuelSaison;
+      // Platform commission (applied on gross revenue)
+      const commissionAmount = loyerAnnuelBrut * (commissionPlateforme / 100);
+      // Seasonal-specific charges (taxeSejour removed from calculation per user request)
+      chargesSaisonnieres = commissionAmount + fraisMenageAnnuel + fraisLinge;
+      // Conciergerie fee (% of gross revenue)
+      if (conciergerie > 0) {
+        chargesSaisonnieres += loyerAnnuelBrut * (conciergerie / 100);
+      }
+      loyerAnnuelNet = loyerAnnuelBrut - chargesSaisonnieres;
+    }
+
+    // Common annual charges
+    const chargesAnnuelles = {
+      copropriete: chargesCopro * 12,
+      taxeFonciere: taxeFonciere,
+      assurancePNO: assurancePNO,
+      gestion: loyerAnnuelNet * (gestionLocative / 100),
+      assuranceGLI: loyerAnnuelNet * (assuranceGLI / 100),
+      provisionTravaux: provisionTravaux,
+      comptable: comptable,
+      CFE: locationType === 'LMNP' ? CFE : 0,
+      assuranceEmprunteur: assuranceEmprunteurAnnuelle,
+      saisonnieres: chargesSaisonnieres,
+    };
+    const totalCharges = chargesAnnuelles.copropriete + chargesAnnuelles.taxeFonciere + 
+                         chargesAnnuelles.assurancePNO + chargesAnnuelles.gestion +
+                         chargesAnnuelles.assuranceGLI + chargesAnnuelles.provisionTravaux +
+                         chargesAnnuelles.comptable + chargesAnnuelles.CFE + chargesAnnuelles.assuranceEmprunteur;
+
+    // Yields
+    const rendementBrut = (loyerAnnuelBrut / investissementTotal) * 100;
+    const rendementNet = ((loyerAnnuelNet - totalCharges) / investissementTotal) * 100;
+
+    // Tax calculation based on regime
+    const regimeConfig = TAX_REGIMES[locationType][taxRegime];
+    let revenuImposable = loyerAnnuelNet;
+    
+    if (regimeConfig.abatement > 0) {
+      // Check threshold for micro regimes
+      if (regimeConfig.threshold && loyerAnnuelBrut > regimeConfig.threshold) {
+        // Over threshold, use real regime calculation
+        revenuImposable = loyerAnnuelNet - totalCharges;
+      } else {
+        // Apply abatement
+        revenuImposable = loyerAnnuelNet * (1 - regimeConfig.abatement);
+      }
+    } else {
+      // Régime réel: deduct actual charges
+      revenuImposable = Math.max(0, loyerAnnuelNet - totalCharges);
+    }
+
+    // Estimated tax (using 30% marginal rate as approximation)
+    const tauxMarginal = 0.30;
+    const prelevementsSociaux = 0.172; // 17.2%
+    const impotEstime = revenuImposable * (tauxMarginal + prelevementsSociaux);
+
+    // Net-net yield (after tax)
+    const revenuNetNet = loyerAnnuelNet - totalCharges - impotEstime;
+    const rendementNetNet = (revenuNetNet / investissementTotal) * 100;
+
+    // Cash flow (including borrower insurance in the monthly payment)
+    const mensualiteTotale = mensualiteCredit + (assuranceEmprunteurAnnuelle / 12);
+    const cashFlowMensuel = (loyerAnnuelNet / 12) - (totalCharges / 12) - mensualiteTotale - (impotEstime / 12) + (assuranceEmprunteurAnnuelle / 12); // Don't double count insurance
+    
+    // Effort d'épargne (monthly savings needed if negative cash flow)
+    const effortEpargne = cashFlowMensuel < 0 ? Math.abs(cashFlowMensuel) : 0;
+
+    // Generate evolution data for charts (over the loan duration)
+    const evolutionData = [];
+    let capitalRestant = montantEmprunt;
+    let cashFlowCumule = -apportPersonnel; // Start with negative (money invested)
+    const monthlyRate = tauxInteret / 100 / 12;
+    const valorisationAnnuelle = 0.02; // 2% annual appreciation assumption
+    let valeurBien = prixAchat;
+
+    for (let year = 0; year <= dureeEmprunt; year++) {
+      // Calculate loan amortization for this year
+      let interetsAnnee = 0;
+      let capitalAnnee = 0;
+      for (let month = 0; month < 12 && capitalRestant > 0; month++) {
+        const interetMois = capitalRestant * monthlyRate;
+        const capitalMois = Math.min(mensualiteCredit - interetMois, capitalRestant);
+        interetsAnnee += interetMois;
+        capitalAnnee += capitalMois;
+        capitalRestant = Math.max(0, capitalRestant - capitalMois);
+      }
+
+      // Net worth = property value - remaining loan
+      const patrimoineNet = valeurBien - capitalRestant;
+      
+      // Cumulative cash flow
+      if (year > 0) {
+        const cashFlowAnnuel = (loyerAnnuelNet - totalCharges - impotEstime) - (mensualiteTotale * 12);
+        cashFlowCumule += cashFlowAnnuel;
+      }
+
+      evolutionData.push({
+        annee: year,
+        patrimoineNet: Math.round(patrimoineNet),
+        capitalRestant: Math.round(capitalRestant),
+        valeurBien: Math.round(valeurBien),
+        cashFlowCumule: Math.round(cashFlowCumule),
+        interetsAnnee: Math.round(interetsAnnee),
+        capitalAnnee: Math.round(capitalAnnee),
+      });
+
+      // Property appreciation for next year
+      valeurBien *= (1 + valorisationAnnuelle);
+    }
+
+    // Multi-investor breakdown
+    const investorBreakdown = investors.map((inv) => {
+      const pct = inv.percent / 100;
+      return {
+        name: inv.name,
+        percent: inv.percent,
+        apport: apportPersonnel * pct,
+        investissement: investissementTotal * pct,
+        loyerAnnuel: loyerAnnuelNet * pct,
+        chargesAnnuelles: (totalCharges + chargesSaisonnieres) * pct,
+        cashFlowMensuel: cashFlowMensuel * pct,
+        cashFlowAnnuel: cashFlowMensuel * 12 * pct,
+        impotEstime: impotEstime * pct,
+      };
+    });
+
+    // Price per m²
+    const prixM2 = surface > 0 ? prixAchat / surface : 0;
+    
+    // Resale calculations
+    const fraisRevente = prixRevente * (fraisReventePercent / 100);
+    const plusValueBrute = prixRevente - prixAchat - travaux;
+    const plusValueNette = plusValueBrute - fraisRevente;
+    const cashFlowCumuleRevente = cashFlowMensuel * 12 * anneeRevente;
+    const gainTotalRevente = plusValueNette + cashFlowCumuleRevente;
+    
+    // Capital restant à l'année de revente
+    let capitalRestantRevente = montantEmprunt;
+    const monthlyRateRevente = tauxInteret / 100 / 12;
+    for (let year = 0; year < anneeRevente; year++) {
+      for (let month = 0; month < 12 && capitalRestantRevente > 0; month++) {
+        const interetMois = capitalRestantRevente * monthlyRateRevente;
+        const capitalMois = Math.min(mensualiteCredit - interetMois, capitalRestantRevente);
+        capitalRestantRevente = Math.max(0, capitalRestantRevente - capitalMois);
+      }
+    }
+    const patrimoineNetRevente = prixRevente - capitalRestantRevente - fraisRevente;
+
+    return {
+      investissementTotal,
+      fraisNotaireAmount,
+      fraisGarantieAmount,
+      montantEmprunt,
+      mensualiteCredit,
+      mensualiteTotale,
+      assuranceEmprunteurAnnuelle,
+      loyerAnnuelBrut,
+      loyerAnnuelNet,
+      totalCharges,
+      chargesAnnuelles,
+      chargesSaisonnieres,
+      rendementBrut,
+      rendementNet,
+      rendementNetNet,
+      revenuImposable,
+      impotEstime,
+      cashFlowMensuel,
+      effortEpargne,
+      investorBreakdown,
+      evolutionData,
+      // New fields
+      prixM2,
+      fraisRevente,
+      plusValueBrute,
+      plusValueNette,
+      cashFlowCumuleRevente,
+      gainTotalRevente,
+      capitalRestantRevente,
+      patrimoineNetRevente,
+    };
+  }, [
+    prixAchat, fraisNotaire, travaux, fraisAgence, surface, subventions, ecoPTZ,
+    loyerMensuel, chargesCopro, taxeFonciere, assurancePNO, gestionLocative, vacanceLocative,
+    assuranceGLI, provisionTravaux, comptable, CFE,
+    prixRevente, anneeRevente, fraisReventePercent,
+    apportPersonnel, tauxInteret, dureeEmprunt,
+    fraisDossier, fraisGarantie, fraisCourtage, assuranceEmprunteur,
+    locationType, taxRegime,
+    rentalMode, loyerAnnuelSaison, commissionPlateforme, fraisMenageAnnuel,
+    fraisLinge, conciergerie, investors,
+  ]);
+
+  // Handle location type change
+  const handleLocationTypeChange = useCallback((event) => {
+    const newType = event.target.value;
+    setLocationType(newType);
+    // Reset to first regime for new location type
+    setTaxRegime(newType === 'LOCATION_NUE' ? 'MICRO_FONCIER' : 'MICRO_BIC');
+  }, []);
+
+  const baseUrl = useMemo(() => {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      return window.location.origin.replace(/\/+$/, '');
+    }
+    return 'http://localhost:3000';
+  }, []);
+  
+  const canonicalUrl = `${baseUrl}/simulateur`;
+  const pageTitle = t('simulateur.meta.title');
+  const pageDescription = t('simulateur.meta.description');
+
+  const structuredData = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: pageTitle,
+    description: pageDescription,
+    url: canonicalUrl,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Web',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+    },
+    inLanguage: 'fr',
+  }), [pageTitle, pageDescription, canonicalUrl]);
+
+  // Redirect to login if not authenticated (must be after all hooks)
+  if (!authLoading && !isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Projects List View
+  const renderProjectsView = () => (
+    <Box sx={{ py: { xs: 3, md: 5 }, maxWidth: 1200, mx: 'auto', px: 2 }}>
+      <Box sx={{ textAlign: 'center', mb: 4 }}>
+        <Typography variant="h4" fontWeight={700} gutterBottom>
+          Mes Projets Immobiliers
+        </Typography>
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+          Gérez vos simulations d'investissement locatif
+        </Typography>
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={<AddIcon />}
+          onClick={() => setCreateDialogOpen(true)}
+          sx={{ px: 4, py: 1.5 }}
+        >
+          Nouveau Projet
+        </Button>
+      </Box>
+
+      {projectsLoading ? (
+        <Box sx={{ textAlign: 'center', py: 8 }}>
+          <Typography color="text.secondary">Chargement...</Typography>
+        </Box>
+      ) : projects.length === 0 ? (
+        <Paper sx={{ p: 6, textAlign: 'center', borderRadius: 3 }}>
+          <Home sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            Aucun projet pour l'instant
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Créez votre premier projet pour commencer à simuler vos investissements
+          </Typography>
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            onClick={() => setCreateDialogOpen(true)}
+          >
+            Créer mon premier projet
+          </Button>
+        </Paper>
+      ) : (
+        <>
+          {/* Comparison bar */}
+          {projectsToCompare.length > 0 && (
+            <Paper 
+              sx={{ 
+                p: 2, 
+                mb: 3, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'space-between',
+                bgcolor: 'secondary.50',
+                borderRadius: 2
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CompareIcon color="secondary" />
+                <Typography variant="body2">
+                  {projectsToCompare.length}/2 projets sélectionnés pour comparaison
+                </Typography>
+                {projectsToCompare.map(p => (
+                  <Chip 
+                    key={p.id} 
+                    label={p.name} 
+                    size="small" 
+                    onDelete={() => toggleProjectForCompare(p)}
+                    color="secondary"
+                  />
+                ))}
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button 
+                  size="small" 
+                  onClick={() => setProjectsToCompare([])}
+                >
+                  Annuler
+                </Button>
+                <Button 
+                  variant="contained" 
+                  color="secondary"
+                  size="small"
+                  disabled={projectsToCompare.length !== 2}
+                  onClick={handleStartComparison}
+                  startIcon={<CompareIcon />}
+                >
+                  Comparer
+                </Button>
+              </Box>
+            </Paper>
+          )}
+
+          <Grid container spacing={3}>
+            {projects.map((proj) => {
+              const metrics = calculateProjectMetrics(proj.data);
+              const isSelectedForCompare = projectsToCompare.some(p => p.id === proj.id);
+              return (
+                <Grid item xs={12} sm={6} md={4} key={proj.id}>
+                  <Card 
+                    sx={{ 
+                      borderRadius: 3, 
+                      height: '100%',
+                      border: isSelectedForCompare ? '2px solid' : '1px solid',
+                      borderColor: isSelectedForCompare ? 'secondary.main' : 'divider',
+                      transition: 'all 0.2s',
+                      '&:hover': { boxShadow: 4 }
+                    }}
+                  >
+                    <CardContent sx={{ p: 3 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="h6" fontWeight={600} noWrap>
+                            {proj.name}
+                          </Typography>
+                          {proj.address && (
+                            <Typography variant="caption" color="text.secondary" noWrap>
+                              {proj.address}
+                            </Typography>
+                          )}
+                        </Box>
+                        <IconButton 
+                          size="small" 
+                          onClick={(e) => { e.stopPropagation(); setProjectToDelete(proj); setDeleteConfirmOpen(true); }}
+                          sx={{ color: 'error.main' }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Box>
+
+                      {metrics && (
+                        <Box sx={{ mb: 2 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="body2" color="text.secondary">Prix d'achat</Typography>
+                            <Typography variant="body2" fontWeight={600}>{formatCurrency(proj.data?.prixAchat || 0)}</Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="body2" color="text.secondary">Rendement net</Typography>
+                            <Typography variant="body2" fontWeight={600} color="primary.main">{formatPercent(metrics.rendementNet)}</Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="body2" color="text.secondary">Cash-flow mensuel</Typography>
+                            <Typography variant="body2" fontWeight={600} color={metrics.cashFlowMensuel >= 0 ? 'success.main' : 'error.main'}>
+                              {formatCurrency(metrics.cashFlowMensuel)}
+                            </Typography>
+                          </Box>
+                        </Box>
+                      )}
+
+                      <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
+                        Modifié le {proj.date}
+                      </Typography>
+
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button 
+                          variant="contained" 
+                          fullWidth
+                          onClick={() => handleSelectProject(proj)}
+                        >
+                          Ouvrir
+                        </Button>
+                        <Tooltip title={isSelectedForCompare ? 'Retirer de la comparaison' : 'Ajouter à la comparaison'}>
+                          <IconButton 
+                            onClick={(e) => { e.stopPropagation(); toggleProjectForCompare(proj); }}
+                            color={isSelectedForCompare ? 'secondary' : 'default'}
+                            sx={{ border: '1px solid', borderColor: 'divider' }}
+                          >
+                            <CompareIcon />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              );
+            })}
+          </Grid>
+        </>
+      )}
+    </Box>
+  );
+
+  // Comparison View
+  const renderCompareView = () => {
+    if (projectsToCompare.length !== 2) return null;
+    const [proj1, proj2] = projectsToCompare;
+    const metrics1 = calculateProjectMetrics(proj1.data);
+    const metrics2 = calculateProjectMetrics(proj2.data);
+    
+    const compareRow = (label, val1, val2, format = 'currency', higherIsBetter = true) => {
+      const v1 = typeof val1 === 'number' ? val1 : 0;
+      const v2 = typeof val2 === 'number' ? val2 : 0;
+      const winner = higherIsBetter ? (v1 > v2 ? 1 : v1 < v2 ? 2 : 0) : (v1 < v2 ? 1 : v1 > v2 ? 2 : 0);
+      const formatVal = (v) => format === 'currency' ? formatCurrency(v) : format === 'percent' ? formatPercent(v) : `${v}`;
+      
+      return (
+        <Box sx={{ display: 'flex', py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ flex: 1, textAlign: 'center' }}>
+            <Typography variant="body2" fontWeight={winner === 1 ? 700 : 400} color={winner === 1 ? 'success.main' : 'text.primary'}>
+              {formatVal(v1)} {winner === 1 && '✓'}
+            </Typography>
+          </Box>
+          <Box sx={{ width: 200, textAlign: 'center', bgcolor: 'grey.50', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Typography variant="body2" color="text.secondary">{label}</Typography>
+          </Box>
+          <Box sx={{ flex: 1, textAlign: 'center' }}>
+            <Typography variant="body2" fontWeight={winner === 2 ? 700 : 400} color={winner === 2 ? 'success.main' : 'text.primary'}>
+              {formatVal(v2)} {winner === 2 && '✓'}
+            </Typography>
+          </Box>
+        </Box>
+      );
+    };
+
+    return (
+      <Box sx={{ py: { xs: 3, md: 5 }, maxWidth: 1000, mx: 'auto', px: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
+          <Button startIcon={<CloseIcon />} onClick={handleBackToProjects}>
+            Retour
+          </Button>
+          <Typography variant="h5" fontWeight={700}>
+            Comparaison de projets
+          </Typography>
+        </Box>
+
+        <Paper sx={{ borderRadius: 3, overflow: 'hidden' }}>
+          {/* Headers */}
+          <Box sx={{ display: 'flex', bgcolor: 'primary.main', color: 'white', py: 2 }}>
+            <Box sx={{ flex: 1, textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight={600}>{proj1.name}</Typography>
+              {proj1.address && <Typography variant="caption">{proj1.address}</Typography>}
+            </Box>
+            <Box sx={{ width: 200 }} />
+            <Box sx={{ flex: 1, textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight={600}>{proj2.name}</Typography>
+              {proj2.address && <Typography variant="caption">{proj2.address}</Typography>}
+            </Box>
+          </Box>
+
+          <Box sx={{ p: 2 }}>
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, mt: 1 }}>Acquisition</Typography>
+            {compareRow('Prix d\'achat', proj1.data?.prixAchat, proj2.data?.prixAchat, 'currency', false)}
+            {compareRow('Surface', proj1.data?.surface, proj2.data?.surface, 'number', true)}
+            {compareRow('Prix/m²', metrics1?.prixM2, metrics2?.prixM2, 'currency', false)}
+            {compareRow('Investissement total', metrics1?.investissementTotal, metrics2?.investissementTotal, 'currency', false)}
+
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, mt: 3 }}>Financement</Typography>
+            {compareRow('Apport', proj1.data?.apportPersonnel, proj2.data?.apportPersonnel, 'currency', false)}
+            {compareRow('Montant emprunté', metrics1?.montantEmprunt, metrics2?.montantEmprunt, 'currency', false)}
+            {compareRow('Mensualité crédit', metrics1?.mensualiteTotale, metrics2?.mensualiteTotale, 'currency', false)}
+
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, mt: 3 }}>Rendements</Typography>
+            {compareRow('Rendement brut', metrics1?.rendementBrut, metrics2?.rendementBrut, 'percent', true)}
+            {compareRow('Rendement net', metrics1?.rendementNet, metrics2?.rendementNet, 'percent', true)}
+
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, mt: 3 }}>Cash-flow</Typography>
+            {compareRow('Cash-flow mensuel', metrics1?.cashFlowMensuel, metrics2?.cashFlowMensuel, 'currency', true)}
+            {compareRow('Cash-flow annuel', metrics1?.cashFlowAnnuel, metrics2?.cashFlowAnnuel, 'currency', true)}
+
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, mt: 3 }}>Revente ({proj1.data?.anneeRevente || 10} ans)</Typography>
+            {compareRow('Plus-value nette', metrics1?.plusValueNette, metrics2?.plusValueNette, 'currency', true)}
+            {compareRow('Cash-flow cumulé', metrics1?.cashFlowCumule, metrics2?.cashFlowCumule, 'currency', true)}
+            {compareRow('Gain total', metrics1?.gainTotal, metrics2?.gainTotal, 'currency', true)}
+          </Box>
+        </Paper>
+      </Box>
+    );
+  };
+
+  return (
+    <MainLayout navbarVariant="landing">
+      <Helmet>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <meta name="keywords" content="simulateur rendement locatif, calcul rentabilité immobilier, investissement locatif, rendement brut net, cash flow immobilier" />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={pageDescription} />
+        <script type="application/ld+json">
+          {JSON.stringify(structuredData)}
+        </script>
+      </Helmet>
+
+      {/* Create Project Dialog */}
+      <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Nouveau Projet</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            label="Nom du projet *"
+            fullWidth
+            value={newProjectName}
+            onChange={(e) => setNewProjectName(e.target.value)}
+            placeholder="Ex: Appartement T3 Rennes Centre"
+            sx={{ mb: 2 }}
+          />
+          <TextField
+            margin="dense"
+            label="Adresse (optionnel)"
+            fullWidth
+            value={newProjectAddress}
+            onChange={(e) => setNewProjectAddress(e.target.value)}
+            placeholder="Ex: 12 rue de la Paix, 35000 Rennes"
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setCreateDialogOpen(false)}>Annuler</Button>
+          <Button 
+            variant="contained" 
+            onClick={handleCreateProject}
+            disabled={!newProjectName.trim()}
+          >
+            Créer et commencer
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
+        <DialogTitle>Supprimer le projet ?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Êtes-vous sûr de vouloir supprimer le projet <strong>{projectToDelete?.name}</strong> ?
+            Cette action est irréversible.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmOpen(false)}>Annuler</Button>
+          <Button variant="contained" color="error" onClick={handleDeleteProject}>
+            Supprimer
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Snackbar */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+      />
+
+      {/* Render view based on viewMode */}
+      {viewMode === 'projects' && renderProjectsView()}
+      {viewMode === 'compare' && renderCompareView()}
+      {viewMode === 'simulator' && (
+        <Box sx={{ py: { xs: 3, md: 5 } }}>
+          {/* Simulator Header with back button */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, px: 2 }}>
+            <Button 
+              startIcon={<CloseIcon />} 
+              onClick={handleBackToProjects}
+              variant="outlined"
+              size="small"
+            >
+              Mes projets
+            </Button>
+            <Box sx={{ flex: 1 }}>
+              <Typography variant="h5" fontWeight={700}>
+                {projectName || 'Projet sans nom'}
+              </Typography>
+              {projectAddress && (
+                <Typography variant="body2" color="text.secondary">
+                  <LocationOn sx={{ fontSize: 14, verticalAlign: 'middle', mr: 0.5 }} />
+                  {projectAddress}
+                </Typography>
+              )}
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {isSaving && (
+                <Chip label="Sauvegarde..." size="small" color="warning" />
+              )}
+              {!isSaving && hasUnsavedChanges && (
+                <Chip label="Modifications non sauvegardées" size="small" color="warning" variant="outlined" />
+              )}
+              {!isSaving && !hasUnsavedChanges && lastSaved && (
+                <Chip 
+                  label={`Sauvegardé à ${lastSaved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`} 
+                  size="small" 
+                  color="success" 
+                  variant="outlined" 
+                />
+              )}
+            </Box>
+          </Box>
+
+          <Grid container spacing={4}>
+            {/* Left Column - Inputs */}
+            <Grid item xs={12} lg={7}>
+              {/* Project Info Section - compact edit */}
+              <InputSection
+                title="Infos Projet"
+                icon={<LocationOn color="primary" />}
+              >
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      fullWidth
+                      label="Nom du projet"
+                      value={projectName}
+                      onChange={(e) => setProjectName(e.target.value)}
+                      placeholder="Ex: Maison Ambon"
+                      size="small"
+                    />
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      fullWidth
+                      label="Adresse"
+                      value={projectAddress}
+                      onChange={(e) => setProjectAddress(e.target.value)}
+                      placeholder="Ex: 12 rue de la Mer, 56190 Ambon"
+                      size="small"
+                    />
+                  </Grid>
+                </Grid>
+              </InputSection>
+
+              {/* Acquisition Section */}
+              <InputSection
+                title={t('simulateur.sections.acquisition')}
+                icon={<Home color="primary" />}
+              >
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <NumericInput
+                      label={t('simulateur.fields.prixAchat')}
+                      value={prixAchat}
+                    onChange={setPrixAchat}
+                    suffix="€"
+                    step={1000}
+                    tooltip="Prix d'achat du bien immobilier hors frais. C'est le prix affiché dans l'annonce ou négocié avec le vendeur."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Surface"
+                    value={surface}
+                    onChange={setSurface}
+                    suffix="m²"
+                    step={5}
+                    min={1}
+                    tooltip="Surface habitable du bien en m². Utilisée pour calculer le prix au m² et comparer avec le marché local."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      <Typography variant="body2" color="text.secondary">Prix au m²</Typography>
+                      <Tooltip title="Calcul : Prix d'achat ÷ Surface. Permet de comparer avec les prix du marché local." arrow placement="top">
+                        <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                      </Tooltip>
+                    </Box>
+                    <TextField
+                      fullWidth
+                      value={formatCurrency(calculations.prixM2)}
+                      InputProps={{ readOnly: true }}
+                      variant="outlined"
+                      size="small"
+                      sx={{ '& .MuiInputBase-input': { fontWeight: 600 } }}
+                    />
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.fraisNotaire')}
+                    value={fraisNotaire}
+                    onChange={setFraisNotaire}
+                    suffix="%"
+                    step={0.1}
+                    max={15}
+                    tooltip="Frais de notaire (droits de mutation + émoluments). Ancien : ~7-8%. Neuf : ~2-3%. Calcul : % du prix d'achat."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.travaux')}
+                    value={travaux}
+                    onChange={setTravaux}
+                    suffix="€"
+                    step={500}
+                    tooltip="Coût total des travaux de rénovation ou d'amélioration. Inclus dans l'investissement total et déductible en régime réel."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Frais d'agence"
+                    value={fraisAgence}
+                    onChange={setFraisAgence}
+                    suffix="€"
+                    step={500}
+                    tooltip="Frais d'agence immobilière à l'achat, si à la charge de l'acheteur (pas toujours le cas). Généralement 3-5% du prix."
+                  />
+                </Grid>
+                
+                {/* Subventions Section */}
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                    <Typography variant="body2" color="text.secondary">Aides et subventions</Typography>
+                    <Tooltip title="Ces aides réduisent le montant à emprunter. Elles sont déduites de l'investissement total pour calculer le prêt bancaire." arrow placement="top">
+                      <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                    </Tooltip>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Subventions"
+                    value={subventions}
+                    onChange={setSubventions}
+                    suffix="€"
+                    step={500}
+                    tooltip="Aides à la rénovation : MaPrimeRénov' (jusqu'à 20 000€), aides locales, ANAH... Déduites du montant à emprunter."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Éco-PTZ"
+                    value={ecoPTZ}
+                    onChange={setEcoPTZ}
+                    suffix="€"
+                    step={1000}
+                    tooltip="Prêt à taux zéro pour travaux de rénovation énergétique. Jusqu'à 50 000€ sur 20 ans. Déduit du prêt bancaire classique."
+                  />
+                </Grid>
+              </Grid>
+            </InputSection>
+
+            {/* Revenue Section */}
+            <InputSection
+              title={t('simulateur.sections.revenus')}
+              icon={<Euro color="success" />}
+            >
+              <Grid container spacing={2}>
+                {/* Rental Mode Toggle */}
+                <Grid item xs={12}>
+                  <FormControl component="fieldset">
+                    <Typography variant="body2" fontWeight={500} gutterBottom>
+                      Type de location
+                    </Typography>
+                    <RadioGroup
+                      row
+                      value={rentalMode}
+                      onChange={(e) => setRentalMode(e.target.value)}
+                    >
+                      <FormControlLabel
+                        value="classique"
+                        control={<Radio />}
+                        label="Location classique"
+                      />
+                      <FormControlLabel
+                        value="saisonniere"
+                        control={<Radio />}
+                        label="Location saison. / Airbnb"
+                      />
+                    </RadioGroup>
+                  </FormControl>
+                </Grid>
+
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                </Grid>
+
+                {/* Classic Rental Fields */}
+                {rentalMode === 'classique' && (
+                  <>
+                    <Grid item xs={12} sm={6}>
+                      <NumericInput
+                        label="Loyer mensuel"
+                        value={loyerMensuel}
+                        onChange={setLoyerMensuel}
+                        suffix="€/mois"
+                        step={50}
+                        tooltip="Loyer mensuel hors charges que vous percevrez du locataire. Vérifiez les loyers du marché local sur SeLoger/LeBonCoin."
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                          <Typography variant="body2">Vacance locative: {vacanceLocative}%</Typography>
+                          <Tooltip title="Période sans locataire (déménagement, recherche, travaux). Moyenne France : 4-8%. Zones tendues : 2-4%. Zones rurales : 8-12%." arrow placement="top">
+                            <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                          </Tooltip>
+                        </Box>
+                        <Slider
+                          value={vacanceLocative}
+                          onChange={(_, v) => setVacanceLocative(v)}
+                          min={0}
+                          max={20}
+                          step={1}
+                          valueLabelDisplay="auto"
+                          valueLabelFormat={(v) => `${v}%`}
+                        />
+                      </Box>
+                    </Grid>
+                  </>
+                )}
+
+                {/* Seasonal Rental Fields */}
+                {rentalMode === 'saisonniere' && (
+                  <>
+                    <Grid item xs={12}>
+                      <NumericInput
+                        label="Revenus locatifs annuels (brut)"
+                        value={loyerAnnuelSaison}
+                        onChange={setLoyerAnnuelSaison}
+                        suffix="€/an"
+                        step={500}
+                        tooltip="Total des loyers perçus sur l'année AVANT frais de plateforme et ménage. Estimez selon le taux d'occupation (ex: 20 semaines × 800€ = 16 000€)."
+                      />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, mb: 0.5 }}>
+                        <Typography variant="subtitle2" color="text.secondary">Frais spécifiques location saisonnière</Typography>
+                        <Tooltip title="Ces frais sont déduits des revenus bruts pour obtenir le revenu net. La taxe de séjour n'est pas incluse car c'est une charge récupérable sur le voyageur." arrow placement="top">
+                          <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                        </Tooltip>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                          <Typography variant="body2">Commission plateforme: {commissionPlateforme}%</Typography>
+                          <Tooltip title="Commission prélevée par la plateforme de réservation. Airbnb : ~15% (hôte). Booking : 15-18%. Abritel : 8%. Direct : 0%." arrow placement="top">
+                            <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                          </Tooltip>
+                        </Box>
+                        <Slider
+                          value={commissionPlateforme}
+                          onChange={(_, v) => setCommissionPlateforme(v)}
+                          min={0}
+                          max={25}
+                          step={1}
+                          valueLabelDisplay="auto"
+                          valueLabelFormat={(v) => `${v}%`}
+                          marks={[
+                            { value: 0, label: 'Direct' },
+                            { value: 15, label: 'Airbnb' },
+                            { value: 18, label: 'Booking' },
+                          ]}
+                        />
+                      </Box>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                          <Typography variant="body2">Conciergerie: {conciergerie}%</Typography>
+                          <Tooltip title="Service de gestion des arrivées/départs, ménage, linge, communication voyageurs. Tarif : 15-25% du CA. 0% si vous gérez vous-même." arrow placement="top">
+                            <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                          </Tooltip>
+                        </Box>
+                        <Slider
+                          value={conciergerie}
+                          onChange={(_, v) => setConciergerie(v)}
+                          min={0}
+                          max={30}
+                          step={1}
+                          valueLabelDisplay="auto"
+                          valueLabelFormat={(v) => `${v}%`}
+                          marks={[
+                            { value: 0, label: 'Géré soi-même' },
+                            { value: 20, label: 'Conciergerie' },
+                          ]}
+                        />
+                      </Box>
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <NumericInput
+                        label="Ménage (annuel)"
+                        value={fraisMenageAnnuel}
+                        onChange={setFraisMenageAnnuel}
+                        suffix="€/an"
+                        step={100}
+                        tooltip="Coût total du ménage sur l'année. Estimez : nombre de locations × coût par ménage (40-80€ selon surface). Non inclus si conciergerie."
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <NumericInput
+                        label="Linge & consommables"
+                        value={fraisLinge}
+                        onChange={setFraisLinge}
+                        suffix="€/an"
+                        step={50}
+                        tooltip="Draps, serviettes, produits ménagers, café, savon... Comptez 200-500€/an selon le standing. Non inclus si conciergerie complète."
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <NumericInput
+                        label="Taxe de séjour"
+                        value={taxeSejour}
+                        onChange={setTaxeSejour}
+                        suffix="€/an"
+                        tooltip="Pour information uniquement. NON incluse dans le calcul car récupérable sur le voyageur (collectée en plus du loyer)."
+                      />
+                    </Grid>
+                  </>
+                )}
+
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, mb: 0.5 }}>
+                    <Typography variant="subtitle2" color="text.secondary">Charges communes</Typography>
+                    <Tooltip title="Charges récurrentes à payer que le bien soit loué ou non. Elles réduisent le rendement net." arrow placement="top">
+                      <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                    </Tooltip>
+                  </Box>
+                </Grid>
+
+                {/* Common Charges */}
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.chargesCopro')}
+                    value={chargesCopro}
+                    onChange={setChargesCopro}
+                    suffix="€/mois"
+                    step={10}
+                    tooltip="Charges de copropriété mensuelles (entretien parties communes, ascenseur, gardien...). 0€ si maison individuelle."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.taxeFonciere')}
+                    value={taxeFonciere}
+                    onChange={setTaxeFonciere}
+                    suffix="€/an"
+                    step={50}
+                    tooltip="Taxe foncière annuelle payée au Trésor Public. Varie selon commune et surface. Vérifiez sur l'annonce ou demandez au vendeur."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.assurancePNO')}
+                    value={assurancePNO}
+                    onChange={setAssurancePNO}
+                    suffix="€/an"
+                    step={10}
+                    tooltip="Assurance Propriétaire Non Occupant. Obligatoire en copro, recommandée partout. Couvre les dommages hors locataire. ~100-200€/an."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      <Typography variant="body2">{t('simulateur.fields.gestionLocative')}: {gestionLocative}%</Typography>
+                      <Tooltip title="Frais de gestion par une agence (recherche locataire, états des lieux, encaissement, relances). Généralement 6-10% des loyers. 0% si vous gérez seul." arrow placement="top">
+                        <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                      </Tooltip>
+                    </Box>
+                    <Slider
+                      value={gestionLocative}
+                      onChange={(_, v) => setGestionLocative(v)}
+                      min={0}
+                      max={15}
+                      step={0.5}
+                      valueLabelDisplay="auto"
+                      valueLabelFormat={(v) => `${v}%`}
+                    />
+                  </Box>
+                </Grid>
+
+                {/* Additional Charges */}
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                    <Typography variant="body2" color="text.secondary">Charges optionnelles</Typography>
+                    <Tooltip title="Charges facultatives selon votre situation. Utiles pour une simulation plus précise." arrow placement="top">
+                      <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                    </Tooltip>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      <Typography variant="body2">Assurance GLI (loyers impayés): {assuranceGLI}%</Typography>
+                      <Tooltip title="Garantie Loyers Impayés : couvre les impayés et dégradations. Coût : 2-4% des loyers. Alternative : caution Visale (gratuite)." arrow placement="top">
+                        <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                      </Tooltip>
+                    </Box>
+                    <Slider
+                      value={assuranceGLI}
+                      onChange={(_, v) => setAssuranceGLI(v)}
+                      min={0}
+                      max={5}
+                      step={0.1}
+                      valueLabelDisplay="auto"
+                      valueLabelFormat={(v) => `${v}%`}
+                    />
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Provision travaux"
+                    value={provisionTravaux}
+                    onChange={setProvisionTravaux}
+                    suffix="€/an"
+                    step={100}
+                    tooltip="Provision pour entretien courant et petites réparations (chaudière, plomberie, peinture...). Recommandé : 1-2% de la valeur du bien par an."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Comptable"
+                    value={comptable}
+                    onChange={setComptable}
+                    suffix="€/an"
+                    step={50}
+                    tooltip="Honoraires comptable pour la déclaration fiscale. Nécessaire en régime réel (LMNP ou foncier). Coût : 300-600€/an. Inutile en micro."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="CFE"
+                    value={CFE}
+                    onChange={setCFE}
+                    suffix="€/an"
+                    step={50}
+                    tooltip="Cotisation Foncière des Entreprises. Taxe locale pour les LMNP (pas en location nue). Varie selon commune : 100-500€/an. Exonéré la 1ère année."
+                  />
+                </Grid>
+              </Grid>
+            </InputSection>
+
+            {/* Financing Section */}
+            <InputSection
+              title={t('simulateur.sections.financement')}
+              icon={<AccountBalance color="info" />}
+            >
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.apportPersonnel')}
+                    value={apportPersonnel}
+                    onChange={setApportPersonnel}
+                    suffix="€"
+                    step={1000}
+                    tooltip="Somme que vous apportez de votre épargne. Généralement 10-20% du projet. Plus l'apport est faible, plus l'effet de levier est fort."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      <Typography variant="body2" color="text.secondary">{t('simulateur.fields.montantEmprunt')}</Typography>
+                      <Tooltip title="Calcul : Investissement total - Apport - Subventions - Éco-PTZ. C'est la somme que la banque vous prête." arrow placement="top">
+                        <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                      </Tooltip>
+                    </Box>
+                    <TextField
+                      fullWidth
+                      value={formatCurrency(calculations.montantEmprunt)}
+                      InputProps={{ readOnly: true }}
+                      variant="outlined"
+                      size="small"
+                      sx={{ '& .MuiInputBase-input': { fontWeight: 600 } }}
+                    />
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.tauxInteret')}
+                    value={tauxInteret}
+                    onChange={setTauxInteret}
+                    suffix="%"
+                    step={0.1}
+                    max={10}
+                    tooltip="Taux d'intérêt annuel du prêt (hors assurance). Taux actuels (2024) : ~3.5-4.5% sur 20 ans. Vérifiez sur meilleurtaux.com."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label={t('simulateur.fields.dureeEmprunt')}
+                    value={dureeEmprunt}
+                    onChange={setDureeEmprunt}
+                    suffix={t('simulateur.units.years')}
+                    step={1}
+                    min={1}
+                    max={30}
+                    tooltip="Durée du prêt en années. Plus c'est long, plus les mensualités sont basses mais le coût total augmente. Standard : 20-25 ans."
+                  />
+                </Grid>
+
+                {/* Loan-related costs */}
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                    <Typography variant="body2" color="text.secondary">Frais de financement</Typography>
+                    <Tooltip title="Frais liés à l'obtention du prêt. Ils sont ajoutés à l'investissement total." arrow placement="top">
+                      <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                    </Tooltip>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Frais de dossier"
+                    value={fraisDossier}
+                    onChange={setFraisDossier}
+                    suffix="€"
+                    step={100}
+                    tooltip="Frais facturés par la banque pour étudier et monter le dossier de prêt. Souvent négociables. Généralement 500-1500€."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Frais de garantie"
+                    value={fraisGarantie}
+                    onChange={setFraisGarantie}
+                    suffix="%"
+                    step={0.1}
+                    max={3}
+                    tooltip="Garantie demandée par la banque (hypothèque ou caution). Hypothèque : ~1.5%. Caution Crédit Logement : ~1% (partiellement restituable). Calculé sur le montant emprunté."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Frais de courtage"
+                    value={fraisCourtage}
+                    onChange={setFraisCourtage}
+                    suffix="€"
+                    step={100}
+                    tooltip="Rémunération du courtier si vous en utilisez un. Généralement 1% du prêt ou forfait ~1500-3000€. 0€ si vous négociez seul avec la banque."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Assurance emprunteur"
+                    value={assuranceEmprunteur}
+                    onChange={setAssuranceEmprunteur}
+                    suffix="%/an"
+                    step={0.05}
+                    max={1}
+                    tooltip="Assurance décès-invalidité obligatoire. Taux annuel sur le capital emprunté. Banque : 0.3-0.5%. Délégation externe : 0.1-0.2%. Pensez à la délégation !"
+                  />
+                </Grid>
+              </Grid>
+            </InputSection>
+
+            {/* Multi-Investor Section */}
+            <InputSection
+              title="Co-investissement"
+              icon={<GroupIcon color="secondary" />}
+            >
+              <Grid container spacing={2}>
+                <Grid item xs={12}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={multiInvestor}
+                        onChange={(e) => setMultiInvestor(e.target.checked)}
+                        color="secondary"
+                      />
+                    }
+                    label="Investissement à plusieurs"
+                  />
+                </Grid>
+
+                {multiInvestor && (
+                  <>
+                    <Grid item xs={12}>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                        Répartition entre investisseurs (total: {investors.reduce((sum, inv) => sum + inv.percent, 0)}%)
+                      </Typography>
+                      {investors.reduce((sum, inv) => sum + inv.percent, 0) !== 100 && (
+                        <Chip 
+                          label="⚠️ Le total doit faire 100%" 
+                          color="warning" 
+                          size="small" 
+                          sx={{ mb: 2 }}
+                        />
+                      )}
+                    </Grid>
+
+                    {investors.map((investor, index) => (
+                      <Grid item xs={12} key={index}>
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                          <TextField
+                            label="Nom"
+                            value={investor.name}
+                            onChange={(e) => updateInvestor(index, 'name', e.target.value)}
+                            size="small"
+                            sx={{ flex: 1 }}
+                          />
+                          <TextField
+                            label="Part"
+                            type="number"
+                            value={investor.percent}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === '') {
+                                updateInvestor(index, 'percent', 0);
+                                return;
+                              }
+                              let cleaned = raw;
+                              if (/^0[0-9]/.test(cleaned)) cleaned = cleaned.replace(/^0+/, '') || '0';
+                              const num = parseFloat(cleaned);
+                              if (!isNaN(num)) updateInvestor(index, 'percent', Math.max(0, Math.min(100, num)));
+                            }}
+                            InputProps={{
+                              endAdornment: <InputAdornment position="end">%</InputAdornment>,
+                            }}
+                            inputProps={{ min: 0, max: 100, step: 1 }}
+                            size="small"
+                            sx={{ width: 100 }}
+                          />
+                          {investors.length > 2 && (
+                            <IconButton 
+                              size="small" 
+                              onClick={() => removeInvestor(index)}
+                              color="error"
+                            >
+                              <CloseIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                        </Box>
+                      </Grid>
+                    ))}
+
+                    {investors.length < 5 && (
+                      <Grid item xs={12}>
+                        <Button
+                          startIcon={<AddIcon />}
+                          onClick={addInvestor}
+                          size="small"
+                          variant="outlined"
+                        >
+                          Ajouter un investisseur
+                        </Button>
+                      </Grid>
+                    )}
+                  </>
+                )}
+              </Grid>
+            </InputSection>
+
+            {/* Tax Regime Section */}
+            <InputSection
+              title={t('simulateur.sections.fiscalite')}
+              icon={<Calculate color="warning" />}
+            >
+              <Grid container spacing={3}>
+                <Grid item xs={12}>
+                  <FormControl component="fieldset">
+                    <Typography variant="body2" fontWeight={500} gutterBottom>
+                      {t('simulateur.fields.locationType')}
+                    </Typography>
+                    <RadioGroup
+                      row
+                      value={locationType}
+                      onChange={handleLocationTypeChange}
+                    >
+                      <FormControlLabel
+                        value="LOCATION_NUE"
+                        control={<Radio />}
+                        label={t('simulateur.regimes.locationNue')}
+                      />
+                      <FormControlLabel
+                        value="LMNP"
+                        control={<Radio />}
+                        label={t('simulateur.regimes.lmnp')}
+                      />
+                    </RadioGroup>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12}>
+                  <FormControl fullWidth size="small">
+                    <Typography variant="body2" fontWeight={500} gutterBottom>
+                      {t('simulateur.fields.taxRegime')}
+                    </Typography>
+                    <Select
+                      value={taxRegime}
+                      onChange={(e) => setTaxRegime(e.target.value)}
+                    >
+                      {locationType === 'LOCATION_NUE' ? [
+                        <MenuItem key="micro" value="MICRO_FONCIER">
+                          {t('simulateur.regimes.microFoncier')} (30% {t('simulateur.regimes.abatement')})
+                        </MenuItem>,
+                        <MenuItem key="reel" value="REEL">
+                          {t('simulateur.regimes.reelFoncier')}
+                        </MenuItem>
+                      ] : [
+                        <MenuItem key="micro" value="MICRO_BIC">
+                          {t('simulateur.regimes.microBic')} (50% {t('simulateur.regimes.abatement')})
+                        </MenuItem>,
+                        <MenuItem key="reel" value="REEL">
+                          {t('simulateur.regimes.reelBic')}
+                        </MenuItem>
+                      ]}
+                    </Select>
+                  </FormControl>
+                </Grid>
+              </Grid>
+            </InputSection>
+
+            {/* Resale Section */}
+            <InputSection
+              title="Revente"
+              icon={<TrendingUp color="success" />}
+            >
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Prix de revente estimé"
+                    value={prixRevente}
+                    onChange={setPrixRevente}
+                    suffix="€"
+                    step={5000}
+                    tooltip="Estimation du prix de vente futur. Tenez compte de l'inflation immobilière (~2%/an historique) et des travaux réalisés. Soyez conservateur."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Année de revente"
+                    value={anneeRevente}
+                    onChange={setAnneeRevente}
+                    suffix="ans"
+                    step={1}
+                    min={1}
+                    max={30}
+                    tooltip="Horizon de détention prévu avant revente. Impact sur le cash-flow cumulé et l'impôt sur la plus-value (abattement progressif après 5 ans)."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <NumericInput
+                    label="Frais de revente"
+                    value={fraisReventePercent}
+                    onChange={setFraisReventePercent}
+                    suffix="%"
+                    step={0.5}
+                    max={10}
+                    tooltip="Commission agence immobilière à la revente. Généralement 4-6% du prix de vente. 0% si vente entre particuliers."
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      <Typography variant="body2" color="text.secondary">Plus-value brute</Typography>
+                      <Tooltip title="Calcul : Prix de revente - Prix d'achat - Travaux. C'est le gain théorique avant frais de revente et impôts." arrow placement="top">
+                        <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                      </Tooltip>
+                    </Box>
+                    <TextField
+                      fullWidth
+                      value={formatCurrency(calculations.plusValueBrute)}
+                      InputProps={{ readOnly: true }}
+                      variant="outlined"
+                      size="small"
+                      sx={{ '& .MuiInputBase-input': { fontWeight: 600, color: calculations.plusValueBrute >= 0 ? 'success.main' : 'error.main' } }}
+                    />
+                  </Box>
+                </Grid>
+                <Grid item xs={12}>
+                  <Divider sx={{ my: 1 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                    <Typography variant="subtitle2" color="text.secondary">Bilan à {anneeRevente} ans</Typography>
+                    <Tooltip title="Résumé de la rentabilité totale de l'opération sur la durée de détention choisie. Inclut les revenus locatifs cumulés et la plus-value à la revente." arrow placement="top">
+                      <Info sx={{ fontSize: 16, color: 'text.disabled', cursor: 'help' }} />
+                    </Tooltip>
+                  </Box>
+                </Grid>
+                <Grid item xs={6}>
+                  <ResultCard
+                    label="Cash-flow cumulé"
+                    value={formatCurrency(calculations.cashFlowCumuleRevente)}
+                    tooltip="Somme des cash-flows mensuels sur la période de détention. Positif = l'investissement s'autofinance et génère du surplus."
+                    color={calculations.cashFlowCumuleRevente >= 0 ? 'success' : 'error'}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <ResultCard
+                    label="Plus-value nette"
+                    value={formatCurrency(calculations.plusValueNette)}
+                    tooltip="Plus-value brute - Frais de revente. C'est ce qui vous reste réellement après la vente (hors impôt sur plus-value non simulé ici)."
+                    color={calculations.plusValueNette >= 0 ? 'success' : 'error'}
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <ResultCard
+                    label="Gain total"
+                    value={formatCurrency(calculations.gainTotalRevente)}
+                    subtitle={`Cash-flow + plus-value sur ${anneeRevente} ans`}
+                    tooltip="Cash-flow cumulé + Plus-value nette. C'est votre enrichissement total grâce à cet investissement sur la période."
+                    color={calculations.gainTotalRevente >= 0 ? 'success' : 'error'}
+                  />
+                </Grid>
+              </Grid>
+            </InputSection>
+          </Grid>
+
+          {/* Right Column - Results */}
+          <Grid item xs={12} lg={5}>
+            <Card
+              sx={(theme) => ({
+                position: 'sticky',
+                top: 100,
+                borderRadius: 3,
+                background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.03)} 0%, ${alpha(theme.palette.secondary.main, 0.03)} 100%)`,
+              })}
+            >
+              <CardContent sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
+                  <TrendingUp color="primary" />
+                  <Typography variant="h6" fontWeight={600}>
+                    {t('simulateur.results.title')}
+                  </Typography>
+                </Box>
+
+                <Grid container spacing={2}>
+                  {/* Yields */}
+                  <Grid item xs={12}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      {t('simulateur.results.yields')}
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.rendementBrut')}
+                      value={formatPercent(calculations.rendementBrut)}
+                      tooltip={t('simulateur.tooltips.rendementBrut')}
+                      color="info"
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.rendementNet')}
+                      value={formatPercent(calculations.rendementNet)}
+                      tooltip={t('simulateur.tooltips.rendementNet')}
+                      color="primary"
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <ResultCard
+                      label={t('simulateur.results.rendementNetNet')}
+                      value={formatPercent(calculations.rendementNetNet)}
+                      subtitle={t('simulateur.results.afterTax')}
+                      tooltip={t('simulateur.tooltips.rendementNetNet')}
+                      color={calculations.rendementNetNet >= 0 ? 'success' : 'error'}
+                    />
+                  </Grid>
+
+                  <Grid item xs={12}>
+                    <Divider sx={{ my: 1 }} />
+                  </Grid>
+
+                  {/* Cash Flow */}
+                  <Grid item xs={12}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      {t('simulateur.results.cashflow')}
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.cashFlowMensuel')}
+                      value={formatCurrency(calculations.cashFlowMensuel)}
+                      tooltip={t('simulateur.tooltips.cashFlow')}
+                      color={calculations.cashFlowMensuel >= 0 ? 'success' : 'error'}
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.mensualiteCredit')}
+                      value={formatCurrency(calculations.mensualiteCredit)}
+                      color="warning"
+                    />
+                  </Grid>
+                  {calculations.effortEpargne > 0 && (
+                    <Grid item xs={12}>
+                      <ResultCard
+                        label={t('simulateur.results.effortEpargne')}
+                        value={formatCurrency(calculations.effortEpargne)}
+                        subtitle={t('simulateur.results.perMonth')}
+                        tooltip={t('simulateur.tooltips.effortEpargne')}
+                        color="error"
+                      />
+                    </Grid>
+                  )}
+
+                  <Grid item xs={12}>
+                    <Divider sx={{ my: 1 }} />
+                  </Grid>
+
+                  {/* Summary */}
+                  <Grid item xs={12}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      {t('simulateur.results.summary')}
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.investissementTotal')}
+                      value={formatCurrency(calculations.investissementTotal)}
+                      color="secondary"
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.loyerAnnuel')}
+                      value={formatCurrency(calculations.loyerAnnuelNet)}
+                      subtitle={t('simulateur.results.afterVacancy')}
+                      color="success"
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.chargesAnnuelles')}
+                      value={formatCurrency(calculations.totalCharges + calculations.chargesSaisonnieres)}
+                      subtitle={rentalMode === 'saisonniere' ? `Dont ${formatCurrency(calculations.chargesSaisonnieres)} frais saisonniers` : undefined}
+                      color="warning"
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <ResultCard
+                      label={t('simulateur.results.impotEstime')}
+                      value={formatCurrency(calculations.impotEstime)}
+                      subtitle={t('simulateur.results.taxNote')}
+                      color="error"
+                    />
+                  </Grid>
+                </Grid>
+
+                {/* Multi-Investor Breakdown */}
+                {multiInvestor && investors.reduce((sum, inv) => sum + inv.percent, 0) === 100 && (
+                  <Box sx={{ mt: 4 }}>
+                    <Divider sx={{ mb: 2 }} />
+                    <Typography variant="h6" fontWeight={600} sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <GroupIcon color="secondary" />
+                      Répartition par investisseur
+                    </Typography>
+                    <Grid container spacing={2}>
+                      {calculations.investorBreakdown.map((inv, index) => (
+                        <Grid item xs={12} key={index}>
+                          <Paper
+                            elevation={0}
+                            sx={(theme) => ({
+                              p: 2,
+                              borderRadius: 2,
+                              backgroundColor: alpha(theme.palette.secondary.main, 0.05),
+                              border: `1px solid ${alpha(theme.palette.secondary.main, 0.2)}`,
+                            })}
+                          >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                              <Typography variant="subtitle1" fontWeight={600}>
+                                {inv.name} ({inv.percent}%)
+                              </Typography>
+                              <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">Apport</Typography>
+                                  <Typography variant="body2" fontWeight={500}>{formatCurrency(inv.apport)}</Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">Investissement</Typography>
+                                  <Typography variant="body2" fontWeight={500}>{formatCurrency(inv.investissement)}</Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">Loyer/an</Typography>
+                                  <Typography variant="body2" fontWeight={500} color="success.main">{formatCurrency(inv.loyerAnnuel)}</Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">Charges/an</Typography>
+                                  <Typography variant="body2" fontWeight={500} color="warning.main">{formatCurrency(inv.chargesAnnuelles)}</Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">CF mensuel</Typography>
+                                  <Typography variant="body2" fontWeight={600} color={inv.cashFlowMensuel >= 0 ? 'success.main' : 'error.main'}>
+                                    {formatCurrency(inv.cashFlowMensuel)}
+                                  </Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="caption" color="text.secondary">CF annuel</Typography>
+                                  <Typography variant="body2" fontWeight={600} color={inv.cashFlowAnnuel >= 0 ? 'success.main' : 'error.main'}>
+                                    {formatCurrency(inv.cashFlowAnnuel)}
+                                  </Typography>
+                                </Box>
+                              </Box>
+                            </Box>
+                          </Paper>
+                        </Grid>
+                      ))}
+                    </Grid>
+                  </Box>
+                )}
+
+                {/* Disclaimer */}
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', mt: 3, fontStyle: 'italic' }}
+                >
+                  {t('simulateur.disclaimer')}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {/* Charts Section */}
+        <Box sx={{ mt: 4 }}>
+          <Typography variant="h5" fontWeight={600} sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <TrendingUp color="primary" />
+            Évolution de l'investissement
+          </Typography>
+          
+          <Grid container spacing={3}>
+            {/* Net Worth Evolution */}
+            <Grid item xs={12} lg={6}>
+              <Card sx={{ borderRadius: 3 }}>
+                <CardContent>
+                  <Typography variant="h6" fontWeight={600} gutterBottom>
+                    Patrimoine net
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    Valeur du bien - Capital restant dû (avec +2%/an de valorisation)
+                  </Typography>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={calculations.evolutionData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="annee" label={{ value: 'Années', position: 'bottom' }} />
+                      <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                      <RechartsTooltip formatter={(value) => formatCurrency(value)} />
+                      <Legend />
+                      <Area type="monotone" dataKey="valeurBien" name="Valeur du bien" stroke="#2196f3" fill="#2196f3" fillOpacity={0.1} />
+                      <Area type="monotone" dataKey="patrimoineNet" name="Patrimoine net" stroke="#4caf50" fill="#4caf50" fillOpacity={0.3} />
+                      <Area type="monotone" dataKey="capitalRestant" name="Capital restant dû" stroke="#f44336" fill="#f44336" fillOpacity={0.1} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </Grid>
+
+            {/* Cumulative Cash Flow */}
+            <Grid item xs={12} lg={6}>
+              <Card sx={{ borderRadius: 3 }}>
+                <CardContent>
+                  <Typography variant="h6" fontWeight={600} gutterBottom>
+                    Cash-flow cumulé
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    Flux de trésorerie cumulé depuis l'apport initial
+                  </Typography>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={calculations.evolutionData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="annee" label={{ value: 'Années', position: 'bottom' }} />
+                      <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                      <RechartsTooltip formatter={(value) => formatCurrency(value)} />
+                      <Area 
+                        type="monotone" 
+                        dataKey="cashFlowCumule" 
+                        name="Cash-flow cumulé" 
+                        stroke="#9c27b0" 
+                        fill="#9c27b0" 
+                        fillOpacity={0.3} 
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </Grid>
+
+            {/* Loan Amortization */}
+            <Grid item xs={12}>
+              <Card sx={{ borderRadius: 3 }}>
+                <CardContent>
+                  <Typography variant="h6" fontWeight={600} gutterBottom>
+                    Amortissement du crédit
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    Répartition capital / intérêts par année
+                  </Typography>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={calculations.evolutionData.filter(d => d.annee > 0)}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="annee" label={{ value: 'Années', position: 'bottom' }} />
+                      <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                      <RechartsTooltip formatter={(value) => formatCurrency(value)} />
+                      <Legend />
+                      <Bar dataKey="capitalAnnee" name="Capital remboursé" stackId="a" fill="#4caf50" />
+                      <Bar dataKey="interetsAnnee" name="Intérêts payés" stackId="a" fill="#ff9800" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
+        </Box>
+      </Box>
+      )}
+    </MainLayout>
+  );
+}

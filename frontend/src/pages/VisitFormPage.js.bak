@@ -1,0 +1,761 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Breadcrumbs,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Chip,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Grid,
+  IconButton,
+  ImageList,
+  ImageListItem,
+  ImageListItemBar,
+  InputAdornment,
+  Link,
+  Paper,
+  Radio,
+  RadioGroup,
+  Rating,
+  Slider,
+  Snackbar,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  ArrowBack,
+  CloudUpload,
+  Delete as DeleteIcon,
+  ExpandMore,
+  Home as HomeIcon,
+  PhotoCamera,
+  Save as SaveIcon,
+} from '@mui/icons-material';
+import MainLayout from '../components/Layout/MainLayout';
+import { useAuth } from '../contexts/AuthContext';
+import { visitsApi } from '../utils/api';
+
+// Checklist sections configuration
+const CHECKLIST_SECTIONS = {
+  section1Environment: {
+    title: '1. Environnement, accès et potentiel commercial',
+    items: [
+      'Emplacement cohérent avec demande location saisonnière',
+      'Stationnement facile à proximité',
+      'Garage / box / place privative présent',
+      'Accès simple pour arrivée autonome des voyageurs',
+      'Commerces et points d\'intérêt à distance attractive',
+      'Transports / gare / aéroport / axes routiers accessibles',
+      'Nuisances extérieures limitées (route, bars, école, chantier)',
+      'Vis-à-vis acceptable pour clientèle locative',
+      'Exposition générale attractive',
+      'Terrasse / extérieur bien exposé',
+      'Surface du terrain adaptée à l\'usage visé',
+      'Sécurité du quartier satisfaisante',
+    ],
+  },
+  section2Structure: {
+    title: '2. Structure, enveloppe et ouvertures',
+    items: [
+      'Date de construction connue',
+      'Façade / toiture / gouttières en bon état',
+      'Humidité visible absente',
+      'Isolation générale correcte',
+      'Type d\'isolation connu (murs, combles, toiture)',
+      'Menuiseries en bon état',
+      'Fenêtres: type connu (PVC, alu, bois)',
+      'Vitrage: simple/double/triple identifié',
+      'Fermeture correcte de toutes les fenêtres',
+      'Volets présents',
+      'Volets: type et état corrects',
+      'Portes extérieures en bon état',
+      'Serrures rassurantes',
+      'Garde-corps conformes (fenêtres, balcon, terrasse)',
+    ],
+  },
+  section3Comfort: {
+    title: '3. Confort, lumière et expérience voyageur',
+    items: [
+      'Lumière naturelle satisfaisante dans la pièce de vie',
+      'Disposition de la pièce de vie agréable',
+      'Hauteur sous plafond / sensation d\'espace valorisante',
+      'Bruits d\'impact perceptibles (pas, chocs)',
+      'Bruits d\'eau perceptibles (canalisations)',
+      'Isolation phonique intérieure satisfaisante',
+      'Aucune odeur d\'humidité ou de renfermé',
+      'Ventilation naturelle suffisante',
+      'Extérieur exploitable commercialement',
+      'Vue / ambiance atout pour l\'annonce',
+    ],
+  },
+  section4Heating: {
+    title: '4. Chauffage, climatisation, ventilation et eau chaude',
+    items: [
+      'Type de chauffage identifié',
+      'État chauffage satisfaisant',
+      'Date installation chauffage connue',
+      'Dernier entretien justifiable',
+      'Coût annuel énergie obtenu',
+      'Radiateurs en bon état',
+      'Type radiateurs identifié',
+      'Nombre radiateurs cohérent',
+      'Climatisation présente',
+      'État climatisation satisfaisant',
+      'Date installation/entretien clim connue',
+      'Production eau chaude identifiée',
+      'État ballon/chauffe-eau satisfaisant',
+      'Capacité eau chaude adaptée',
+      'VMC présente',
+      'VMC fonctionnelle',
+    ],
+  },
+  section5Electrical: {
+    title: '5. Électricité, sécurité et conformité',
+    items: [
+      'Tableau électrique propre et récent',
+      'Différentiels/protections adaptées',
+      'Prises en bon état',
+      'Nombre prises suffisant',
+      'Aucune anomalie visible (fils, traces de chauffe)',
+      'Éclairage fonctionnel et bien réparti',
+      'Détecteur(s) fumée présent(s)',
+      'Accès internet/fibre possible',
+      'Diagnostics disponibles',
+      'DPE disponible (classe, consommation, GES)',
+      'Diagnostics élec/gaz/plomb/termites disponibles',
+      'Autres certifications communiquées',
+    ],
+  },
+  section6Kitchen: {
+    title: '6. Cuisine, salle d\'eau et fonctionnalité',
+    items: [
+      'Cuisine exploitable sans gros travaux',
+      'Plan de travail en bon état',
+      'Rangements suffisants',
+      'Évier/robinetterie en bon état',
+      'Hotte aspirante présente',
+      'Hotte fonctionnelle',
+      'Emplacement électroménager cohérent',
+      'Salle d\'eau en bon état',
+      'Aucune fuite visible',
+      'Pression d\'eau satisfaisante',
+      'Évacuations fonctionnelles',
+      'WC en bon état',
+    ],
+  },
+  section7Works: {
+    title: '7. Travaux, copropriété et rentabilité',
+    items: [
+      'Travaux immédiats à prévoir',
+      'Travaux esthétiques seulement',
+      'Travaux lourds potentiels',
+      'Parties communes en bon état',
+      'Règlement copro compatible location saisonnière',
+      'Charges copro cohérentes',
+      'Détail taxe foncière connu',
+      'Bien valorisable sur plateformes',
+      'Capacité couchages optimisable',
+      'Rentabilité brute cible atteignable',
+      'Budget achat+travaux sous contrôle',
+      'Coût annuel détaillé connu',
+      'Taxe de séjour connue',
+      'Valeur locative estimée connue',
+    ],
+  },
+  section8Questions: {
+    title: '8. Questions à poser absolument',
+    items: [
+      'Historique travaux et factures disponibles ?',
+      'Sinistres / dégâts des eaux passés ?',
+      'Montant moyen factures énergie ?',
+      'Détail taxe foncière ?',
+      'Taxe de séjour applicable ?',
+      'Valeur locative communiquée ?',
+      'Règles copro location courte durée ?',
+      'Pourquoi le bien est vendu ?',
+      'Depuis quand en vente ?',
+      'Quels éléments restent ?',
+      'Nuisances connues ?',
+    ],
+  },
+};
+
+const ChecklistItem = ({ label, value, onChange }) => {
+  const options = ['oui', 'non', 'verifier', 'na'];
+  const labels = { oui: 'Oui', non: 'Non', verifier: 'À vérifier', na: 'N/A' };
+  const colors = { oui: 'success', non: 'error', verifier: 'warning', na: 'default' };
+
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
+      <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 200 }}>
+        {label}
+      </Typography>
+      <Box sx={{ display: 'flex', gap: 0.5 }}>
+        {options.map((opt) => (
+          <Chip
+            key={opt}
+            label={labels[opt]}
+            size="small"
+            color={value === opt ? colors[opt] : 'default'}
+            variant={value === opt ? 'filled' : 'outlined'}
+            onClick={() => onChange(value === opt ? null : opt)}
+            sx={{ minWidth: 50 }}
+          />
+        ))}
+      </Box>
+    </Box>
+  );
+};
+
+const ChecklistSection = ({ sectionKey, config, data, onChange }) => {
+  const sectionData = data || { items: {}, notes: '' };
+  
+  const handleItemChange = (index, value) => {
+    const newItems = { ...sectionData.items, [index]: value };
+    onChange({ ...sectionData, items: newItems });
+  };
+
+  const handleNotesChange = (notes) => {
+    onChange({ ...sectionData, notes });
+  };
+
+  const completedCount = Object.values(sectionData.items || {}).filter(v => v).length;
+  const totalCount = config.items.length;
+
+  return (
+    <Accordion>
+      <AccordionSummary expandIcon={<ExpandMore />}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+          <Typography>{config.title}</Typography>
+          <Chip
+            size="small"
+            label={`${completedCount}/${totalCount}`}
+            color={completedCount === totalCount ? 'success' : 'default'}
+          />
+        </Box>
+      </AccordionSummary>
+      <AccordionDetails>
+        {config.items.map((item, index) => (
+          <ChecklistItem
+            key={index}
+            label={item}
+            value={sectionData.items?.[index]}
+            onChange={(val) => handleItemChange(index, val)}
+          />
+        ))}
+        <TextField
+          fullWidth
+          multiline
+          rows={2}
+          label="Notes complémentaires"
+          value={sectionData.notes || ''}
+          onChange={(e) => handleNotesChange(e.target.value)}
+          sx={{ mt: 2 }}
+        />
+      </AccordionDetails>
+    </Accordion>
+  );
+};
+
+export default function VisitFormPage() {
+  const navigate = useNavigate();
+  const { visitId } = useParams();
+  const [searchParams] = useSearchParams();
+  const projectIdParam = searchParams.get('projectId');
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const fileInputRef = useRef(null);
+
+  const isEditMode = !!visitId;
+
+  const [loading, setLoading] = useState(isEditMode);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [photos, setPhotos] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  const [formData, setFormData] = useState({
+    projectId: projectIdParam || '',
+    address: '',
+    visitDate: new Date().toISOString().split('T')[0],
+    listingReference: '',
+    askingPrice: '',
+    charges: '',
+    contactName: '',
+    contactPhone: '',
+    propertyType: '',
+    livingArea: '',
+    potentialSleeps: '',
+    ratingProfitability: 5,
+    ratingAppeal: 5,
+    ratingWorkRisk: 5,
+    section1Environment: { items: {}, notes: '' },
+    section2Structure: { items: {}, notes: '' },
+    section3Comfort: { items: {}, notes: '' },
+    section4Heating: { items: {}, notes: '' },
+    section5Electrical: { items: {}, notes: '' },
+    section6Kitchen: { items: {}, notes: '' },
+    section7Works: { items: {}, notes: '' },
+    section8Questions: { items: {}, notes: '' },
+    verdictDecision: '',
+    verdictOfferFrom: '',
+    verdictWorksBudget: '',
+    verdictBlockers: '',
+    verdictStrengths: '',
+  });
+
+  const loadVisit = useCallback(async () => {
+    if (!visitId) return;
+    try {
+      setLoading(true);
+      const response = await visitsApi.getVisit(visitId);
+      const visit = response.data.data?.visit;
+      setFormData({
+        ...formData,
+        projectId: visit.projectId,
+        address: visit.address || '',
+        visitDate: visit.visitDate ? visit.visitDate.split('T')[0] : '',
+        listingReference: visit.listingReference || '',
+        askingPrice: visit.askingPrice || '',
+        charges: visit.charges || '',
+        contactName: visit.contactName || '',
+        contactPhone: visit.contactPhone || '',
+        propertyType: visit.propertyType || '',
+        livingArea: visit.livingArea || '',
+        potentialSleeps: visit.potentialSleeps || '',
+        ratingProfitability: visit.ratingProfitability ?? 5,
+        ratingAppeal: visit.ratingAppeal ?? 5,
+        ratingWorkRisk: visit.ratingWorkRisk ?? 5,
+        section1Environment: visit.section1Environment || { items: {}, notes: '' },
+        section2Structure: visit.section2Structure || { items: {}, notes: '' },
+        section3Comfort: visit.section3Comfort || { items: {}, notes: '' },
+        section4Heating: visit.section4Heating || { items: {}, notes: '' },
+        section5Electrical: visit.section5Electrical || { items: {}, notes: '' },
+        section6Kitchen: visit.section6Kitchen || { items: {}, notes: '' },
+        section7Works: visit.section7Works || { items: {}, notes: '' },
+        section8Questions: visit.section8Questions || { items: {}, notes: '' },
+        verdictDecision: visit.verdictDecision || '',
+        verdictOfferFrom: visit.verdictOfferFrom || '',
+        verdictWorksBudget: visit.verdictWorksBudget || '',
+        verdictBlockers: visit.verdictBlockers || '',
+        verdictStrengths: visit.verdictStrengths || '',
+      });
+      setPhotos(visit.photos || []);
+    } catch (err) {
+      setError('Erreur lors du chargement de la visite');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [visitId]);
+
+  useEffect(() => {
+    if (isAuthenticated && isEditMode) {
+      loadVisit();
+    }
+  }, [isAuthenticated, isEditMode, loadVisit]);
+
+  const handleChange = (field) => (e) => {
+    const value = e.target?.value ?? e;
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSectionChange = (sectionKey) => (data) => {
+    setFormData((prev) => ({ ...prev, [sectionKey]: data }));
+  };
+
+  const handleSave = async () => {
+    if (!formData.address.trim()) {
+      setSnackbar({ open: true, message: 'L\'adresse est obligatoire', severity: 'error' });
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const payload = {
+        ...formData,
+        askingPrice: formData.askingPrice ? parseFloat(formData.askingPrice) : null,
+        charges: formData.charges ? parseFloat(formData.charges) : null,
+        livingArea: formData.livingArea ? parseFloat(formData.livingArea) : null,
+        potentialSleeps: formData.potentialSleeps ? parseInt(formData.potentialSleeps) : null,
+      };
+
+      if (isEditMode) {
+        await visitsApi.updateVisit(visitId, payload);
+        setSnackbar({ open: true, message: 'Visite mise à jour', severity: 'success' });
+      } else {
+        const response = await visitsApi.createVisit(payload);
+        setSnackbar({ open: true, message: 'Visite créée', severity: 'success' });
+        navigate(`/visites/${response.data.data?.visit?.id}/edit`, { replace: true });
+      }
+    } catch (err) {
+      setSnackbar({ open: true, message: 'Erreur lors de la sauvegarde', severity: 'error' });
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const files = e.target.files;
+    if (!files?.length || !visitId) return;
+
+    setUploading(true);
+    try {
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('photo', file);
+        await visitsApi.uploadPhoto(visitId, fd);
+      }
+      loadVisit();
+      setSnackbar({ open: true, message: 'Photo(s) ajoutée(s)', severity: 'success' });
+    } catch (err) {
+      setSnackbar({ open: true, message: 'Erreur upload photo', severity: 'error' });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeletePhoto = async (photoId) => {
+    try {
+      await visitsApi.deletePhoto(photoId);
+      setPhotos(photos.filter(p => p.id !== photoId));
+      setSnackbar({ open: true, message: 'Photo supprimée', severity: 'success' });
+    } catch (err) {
+      setSnackbar({ open: true, message: 'Erreur suppression photo', severity: 'error' });
+    }
+  };
+
+  if (authLoading || loading) {
+    return <MainLayout><Box sx={{ p: 3 }}><Typography>Chargement...</Typography></Box></MainLayout>;
+  }
+  if (!isAuthenticated) {
+    navigate('/login');
+    return null;
+  }
+
+  return (
+    <MainLayout>
+      <Helmet>
+        <title>{isEditMode ? 'Modifier la visite' : 'Nouvelle visite'}</title>
+      </Helmet>
+
+      <Box sx={{ p: { xs: 2, md: 3 } }}>
+        {/* Header */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <IconButton onClick={() => navigate(-1)}>
+              <ArrowBack />
+            </IconButton>
+            <Typography variant="h5" component="h1">
+              {isEditMode ? 'Modifier la visite' : 'Nouvelle visite'}
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<SaveIcon />}
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? 'Enregistrement...' : 'Enregistrer'}
+          </Button>
+        </Box>
+
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+        <Grid container spacing={3}>
+          {/* General Info */}
+          <Grid item xs={12}>
+            <Paper sx={{ p: 2 }}>
+              <Typography variant="h6" gutterBottom>Informations générales</Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={8}>
+                  <TextField
+                    fullWidth
+                    required
+                    label="Adresse du bien"
+                    value={formData.address}
+                    onChange={handleChange('address')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Date de visite"
+                    value={formData.visitDate}
+                    onChange={handleChange('visitDate')}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    label="Référence annonce"
+                    value={formData.listingReference}
+                    onChange={handleChange('listingReference')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Prix affiché (€)"
+                    value={formData.askingPrice}
+                    onChange={handleChange('askingPrice')}
+                    InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Charges (€/mois)"
+                    value={formData.charges}
+                    onChange={handleChange('charges')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    label="Interlocuteur"
+                    value={formData.contactName}
+                    onChange={handleChange('contactName')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    label="Téléphone"
+                    value={formData.contactPhone}
+                    onChange={handleChange('contactPhone')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    label="Type de bien"
+                    value={formData.propertyType}
+                    onChange={handleChange('propertyType')}
+                    placeholder="Maison, Appartement..."
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Surface habitable (m²)"
+                    value={formData.livingArea}
+                    onChange={handleChange('livingArea')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Couchages potentiels"
+                    value={formData.potentialSleeps}
+                    onChange={handleChange('potentialSleeps')}
+                  />
+                </Grid>
+              </Grid>
+            </Paper>
+          </Grid>
+
+          {/* Quick Ratings */}
+          <Grid item xs={12}>
+            <Paper sx={{ p: 2 }}>
+              <Typography variant="h6" gutterBottom>Notation rapide</Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={4}>
+                  <Typography gutterBottom>Rentabilité estimée: {formData.ratingProfitability}/10</Typography>
+                  <Slider
+                    value={formData.ratingProfitability}
+                    onChange={(_, v) => handleChange('ratingProfitability')(v)}
+                    min={0}
+                    max={10}
+                    marks
+                    valueLabelDisplay="auto"
+                    color="success"
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Typography gutterBottom>Coup de cœur: {formData.ratingAppeal}/10</Typography>
+                  <Slider
+                    value={formData.ratingAppeal}
+                    onChange={(_, v) => handleChange('ratingAppeal')(v)}
+                    min={0}
+                    max={10}
+                    marks
+                    valueLabelDisplay="auto"
+                    color="secondary"
+                  />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Typography gutterBottom>Risque travaux: {formData.ratingWorkRisk}/10</Typography>
+                  <Slider
+                    value={formData.ratingWorkRisk}
+                    onChange={(_, v) => handleChange('ratingWorkRisk')(v)}
+                    min={0}
+                    max={10}
+                    marks
+                    valueLabelDisplay="auto"
+                    color="warning"
+                  />
+                </Grid>
+              </Grid>
+            </Paper>
+          </Grid>
+
+          {/* Checklist Sections */}
+          <Grid item xs={12}>
+            <Typography variant="h6" gutterBottom>Check-list de visite</Typography>
+            {Object.entries(CHECKLIST_SECTIONS).map(([key, config]) => (
+              <ChecklistSection
+                key={key}
+                sectionKey={key}
+                config={config}
+                data={formData[key]}
+                onChange={handleSectionChange(key)}
+              />
+            ))}
+          </Grid>
+
+          {/* Verdict */}
+          <Grid item xs={12}>
+            <Paper sx={{ p: 2 }}>
+              <Typography variant="h6" gutterBottom>9. Verdict</Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={2}
+                    label="Décision après visite"
+                    value={formData.verdictDecision}
+                    onChange={handleChange('verdictDecision')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Offre envisageable à partir de"
+                    value={formData.verdictOfferFrom}
+                    onChange={handleChange('verdictOfferFrom')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Budget travaux estimé"
+                    value={formData.verdictWorksBudget}
+                    onChange={handleChange('verdictWorksBudget')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={2}
+                    label="Points bloquants"
+                    value={formData.verdictBlockers}
+                    onChange={handleChange('verdictBlockers')}
+                  />
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={2}
+                    label="Atouts majeurs pour l'exploitation saisonnière"
+                    value={formData.verdictStrengths}
+                    onChange={handleChange('verdictStrengths')}
+                  />
+                </Grid>
+              </Grid>
+            </Paper>
+          </Grid>
+
+          {/* Photos */}
+          {isEditMode && (
+            <Grid item xs={12}>
+              <Paper sx={{ p: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="h6">Photos du bien</Typography>
+                  <Button
+                    variant="outlined"
+                    startIcon={<PhotoCamera />}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                  >
+                    {uploading ? 'Upload...' : 'Ajouter des photos'}
+                  </Button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    hidden
+                    multiple
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                  />
+                </Box>
+                {photos.length === 0 ? (
+                  <Typography color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>
+                    Aucune photo. Cliquez sur "Ajouter des photos" pour en télécharger.
+                  </Typography>
+                ) : (
+                  <ImageList cols={4} gap={8}>
+                    {photos.map((photo) => (
+                      <ImageListItem key={photo.id}>
+                        <img
+                          src={visitsApi.getPhotoUrl(photo.id)}
+                          alt={photo.originalName}
+                          loading="lazy"
+                          style={{ height: 150, objectFit: 'cover' }}
+                        />
+                        <ImageListItemBar
+                          actionIcon={
+                            <IconButton
+                              sx={{ color: 'white' }}
+                              onClick={() => handleDeletePhoto(photo.id)}
+                            >
+                              <DeleteIcon />
+                            </IconButton>
+                          }
+                        />
+                      </ImageListItem>
+                    ))}
+                  </ImageList>
+                )}
+              </Paper>
+            </Grid>
+          )}
+        </Grid>
+      </Box>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </MainLayout>
+  );
+}

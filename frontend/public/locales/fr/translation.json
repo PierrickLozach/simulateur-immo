@@ -1,0 +1,944 @@
+{
+  "common": {
+    "appName": "Base SaaS Portal",
+    "loading": "Chargement...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "create": "Créer",
+    "submit": "Soumettre",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "close": "Fermer",
+    "confirm": "Confirmer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "noResults": "Aucun résultat trouvé",
+    "error": "Une erreur est survenue",
+    "success": "Succès",
+    "required": "Requis",
+    "optional": "Optionnel",
+    "yes": "Oui",
+    "no": "Non",
+    "or": "ou",
+    "and": "et",
+    "open": "Ouvrir"
+  },
+  "nav": {
+    "home": "Accueil",
+    "features": "Fonctionnalités",
+    "ux": "UX",
+    "analytics": "Mesure",
+    "email": "Email",
+    "design": "Design",
+    "proof": "Preuves",
+    "pricing": "Tarifs",
+    "newFeature": "Nouvelle fonctionnalité",
+    "simulateur": "Simulateur",
+    "blog": "Blog",
+    "docs": "API Docs",
+    "feedback": "Commentaires",
+    "about": "À propos",
+    "contact": "Contact",
+    "login": "Se connecter",
+    "signup": "S'inscrire",
+    "dashboard": "Tableau de bord",
+    "settings": "Paramètres",
+    "profile": "Profil",
+    "searchPlaceholder": "Rechercher des fonctionnalités, pages et outils...",
+    "searchNoResults": "Aucun résultat correspondant.",
+    "searchLoadingFeatures": "Chargement des fonctionnalités...",
+    "searchCategoryFeatures": "Fonctionnalités",
+    "searchCategoryWebsite": "Site",
+    "searchCategoryAdmin": "Admin",
+    "restartQuickTour": "Relancer la Visite",
+    "openAdminPortal": "Ouvrir le Portail Admin",
+    "logout": "Se déconnecter",
+    "admin": "Administration"
+  },
+  "landing": {
+    "hero": {
+      "title": "Lancez votre SaaS sans refaire les bases",
+      "subtitle": "Connexion, paiements, admin et docs dans un starter prêt pour la prod.",
+      "cta": "Commencer Gratuitement",
+      "secondary": "Voir les Tarifs"
+    },
+    "features": {
+      "title": "L’infrastructure SaaS essentielle, prête à livrer",
+      "subtitle": "Connexion, paiements, API et conformité sans refaire les fondations.",
+      "auth": {
+        "title": "Authentification",
+        "description": "Connexion sécurisée, MFA et gestion des rôles."
+      },
+      "payments": {
+        "title": "Paiements",
+        "description": "Facturation Stripe ou Paddle avec taxes incluses."
+      },
+      "i18n": {
+        "title": "Multi-Langue",
+        "description": "Support anglais et français dès le départ."
+      },
+      "security": {
+        "title": "Sécurité d'entreprise",
+        "description": "Journaux, chiffrement et contrôles prêts pour le RGPD."
+      },
+      "api": {
+        "title": "API REST",
+        "description": "API documentée avec auth et limitation de débit."
+      },
+      "scalable": {
+        "title": "Infrastructure Évolutive",
+        "description": "Infrastructure serverless qui suit la demande."
+      }
+    },
+    "pricing": {
+      "title": "Des tarifs simples pour avancer vite",
+      "subtitle": "Commencez gratuitement, montez en gamme quand il le faut.",
+      "monthly": "Mensuel",
+      "yearly": "Annuel",
+      "savePercent": "Économisez {{percent}}%",
+      "free": {
+        "name": "Gratuit",
+        "price": "0€",
+        "description": "Pour un premier lancement",
+        "cta": "Commencer Gratuitement",
+        "features": [
+          "Jusqu'à 100 enregistrements",
+          "Analyses basiques",
+          "Support communautaire",
+          "1 utilisateur"
+        ]
+      },
+      "pro": {
+        "name": "Pro",
+        "priceMonthly": "29€",
+        "priceYearly": "290€",
+        "period": "/mois",
+        "description": "Pour les produits qui grandissent",
+        "cta": "Essayer Pro",
+        "popular": "Le Plus Populaire",
+        "features": [
+          "Enregistrements illimités",
+          "Analyses avancées",
+          "Support prioritaire",
+          "Jusqu'à 10 utilisateurs",
+          "Accès API",
+          "Intégrations personnalisées"
+        ]
+      },
+      "enterprise": {
+        "name": "Entreprise",
+        "priceMonthly": "99€",
+        "priceYearly": "990€",
+        "period": "/mois",
+        "description": "Pour les équipes plus larges",
+        "cta": "Contacter les Ventes",
+        "features": [
+          "Tout dans Pro",
+          "Utilisateurs illimités",
+          "Marque personnalisée",
+          "Support dédié",
+          "Garantie SLA",
+          "SSO & SAML",
+          "Sécurité avancée"
+        ]
+      }
+    },
+    "testimonials": {
+      "title": "Aimé par les Développeurs",
+      "subtitle": "Découvrez ce que nos utilisateurs disent."
+    },
+    "cta": {
+      "title": "Commencez par l’essentiel",
+      "subtitle": "Lancez plus vite avec une base que votre équipe garde dans la durée.",
+      "button": "Créer un Compte Gratuit"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Bienvenue",
+      "subtitle": "Connectez-vous à votre compte",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "submit": "Se Connecter",
+      "forgotPassword": "Mot de passe oublié ?",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "S'inscrire",
+      "socialLogin": "Ou continuer avec",
+      "mfaRequired": "Vérification MFA requise",
+      "mfaCode": "Entrez votre code à 6 chiffres",
+      "invalidCredentials": "Email ou mot de passe invalide"
+    },
+    "register": {
+      "title": "Créer Votre Compte",
+      "subtitle": "Commencez votre essai gratuit aujourd'hui",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "acceptTerms": "J'accepte les",
+      "termsOfService": "Conditions d'utilisation",
+      "privacyPolicy": "Politique de confidentialité",
+      "submit": "Créer un Compte",
+      "hasAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter",
+      "passwordRequirements": "Au moins 8 caractères avec majuscule, minuscule, chiffre et symbole"
+    },
+    "forgotPassword": {
+      "title": "Réinitialiser le Mot de Passe",
+      "subtitle": "Nous vous enverrons un code de réinitialisation",
+      "email": "Adresse e-mail",
+      "submit": "Envoyer le Code",
+      "backToLogin": "Retour à la connexion",
+      "codeSent": "Si un compte existe, un code de réinitialisation a été envoyé."
+    },
+    "resetPassword": {
+      "title": "Nouveau Mot de Passe",
+      "code": "Code de vérification",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le nouveau mot de passe",
+      "submit": "Réinitialiser le Mot de Passe"
+    }
+  },
+  "dashboard": {
+    "title": "Tableau de Bord",
+    "welcome": "Bienvenue, {{name}} !",
+    "overview": "Vue d'ensemble",
+    "features": "Fonctionnalités",
+    "recentActivity": "Activité Récente"
+  },
+  "profile": {
+    "title": "Paramètres du Profil",
+    "personalInfo": "Informations Personnelles",
+    "preferences": "Préférences",
+    "security": "Sécurité",
+    "theme": {
+      "title": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "language": {
+      "title": "Langue",
+      "en": "Anglais",
+      "fr": "Français",
+      "ar": "Arabe"
+    },
+    "mfa": {
+      "title": "Authentification à Deux Facteurs",
+      "enable": "Activer le MFA",
+      "disable": "Désactiver le MFA",
+      "enabled": "Le MFA est activé",
+      "disabled": "Le MFA n'est pas activé"
+    },
+    "savedSuccessfully": "Profil enregistré avec succès"
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Bienvenue sur {{appName}} !",
+      "subtitle": "Configurons votre compte en quelques étapes."
+    },
+    "profile": {
+      "title": "Complétez Votre Profil",
+      "subtitle": "Parlez-nous un peu de vous."
+    },
+    "preferences": {
+      "title": "Définissez Vos Préférences",
+      "subtitle": "Personnalisez votre expérience."
+    },
+    "tour": {
+      "title": "Visite Rapide",
+      "subtitle": "Apprenez les bases de notre plateforme."
+    },
+    "skip": "Passer pour l'instant",
+    "finish": "C'est Parti !"
+  },
+  "onboardingTour": {
+    "progress": "Étape {{current}} sur {{total}}",
+    "skip": "Passer la visite",
+    "finish": "Terminer la visite",
+    "steps": {
+      "brand": {
+        "title": "Navigation principale",
+        "content": "Utilisez la barre du haut pour accéder rapidement aux sections importantes du produit."
+      },
+      "welcome": {
+        "title": "Votre centre de pilotage",
+        "content": "Ce tableau de bord résume l'état de votre compte et donne accès aux fonctions essentielles."
+      },
+      "quickActions": {
+        "title": "Actions rapides",
+        "content": "Utilisez ces raccourcis pour les tâches courantes comme envoyer un commentaire ou ouvrir l'administration."
+      },
+      "admin": {
+        "title": "Portail admin",
+        "content": "Ouvrez le menu profil pour accéder au portail admin et gérer utilisateurs, facturation et plateforme."
+      },
+      "overview": {
+        "title": "Vue d'ensemble en direct",
+        "content": "Suivez votre plan, les fonctionnalités actives, les essais en cours et les éléments verrouillés."
+      },
+      "features": {
+        "title": "Accès aux fonctionnalités",
+        "content": "Chaque carte montre la disponibilité et permet de démarrer un essai ou une mise à niveau."
+      },
+      "theme": {
+        "title": "Thème",
+        "content": "Basculez entre les modes clair et sombre à tout moment."
+      }
+    }
+  },
+  "feedback": {
+    "title": "Envoyer un Commentaire",
+    "type": "Type de Commentaire",
+    "types": {
+      "BUG": "Rapport de Bug",
+      "FEATURE_REQUEST": "Demande de Fonctionnalité",
+      "GENERAL": "Commentaire Général",
+      "COMPLAINT": "Réclamation"
+    },
+    "subject": "Sujet",
+    "message": "Votre Message",
+    "rating": "Comment évaluez-vous votre expérience ?",
+    "submit": "Envoyer",
+    "thankYou": "Merci pour votre retour !",
+    "history": "Historique de Vos Commentaires"
+  },
+  "payment": {
+    "title": "Abonnement",
+    "currentPlan": "Plan Actuel",
+    "changePlan": "Changer de Plan",
+    "cancelSubscription": "Annuler l'Abonnement",
+    "invoices": "Factures",
+    "paymentMethod": "Méthode de Paiement",
+    "billingHistory": "Historique de Facturation"
+  },
+  "gdpr": {
+    "title": "Protection des Données",
+    "exportData": "Exporter Mes Données",
+    "exportDescription": "Téléchargez une copie de toutes vos données personnelles.",
+    "deleteAccount": "Supprimer Mon Compte",
+    "deleteDescription": "Supprimez définitivement votre compte et toutes les données associées.",
+    "deleteWarning": "Cette action est irréversible. Vos données seront supprimées dans les 30 jours.",
+    "consentManagement": "Gestion du Consentement",
+    "cookieConsent": "Consentement aux Cookies",
+    "marketingConsent": "Communications Marketing",
+    "analyticsConsent": "Analytiques"
+  },
+  "blog": {
+    "title": "Blog",
+    "readMore": "Lire la Suite",
+    "publishedOn": "Publié le {{date}}",
+    "by": "Par {{author}}",
+    "categories": "Catégories",
+    "tags": "Étiquettes",
+    "search": "Rechercher des articles...",
+    "noPosts": "Aucun article de blog."
+  },
+  "admin": {
+    "title": "Panneau d'Administration",
+    "dashboard": "Tableau de Bord",
+    "status": "Statut",
+    "general": "Général",
+    "users": "Utilisateurs",
+    "features": "Drapeaux de fonctionnalités",
+    "blog": "Gestion du Blog",
+    "feedback": "Commentaires",
+    "config": "Configuration",
+    "auditLogs": "Journaux d'Audit",
+    "monitoring": "Monitoring",
+    "mrrStats": "Statistiques de Revenus",
+    "settingsHub": "Centre des paramètres",
+    "payments": "Paiements",
+    "supportChat": "Chat d'assistance",
+    "cognito": "Cognito et MFA",
+    "paymentsSetup": "Paiements",
+    "chatwootSetup": "Chatwoot",
+    "zendeskSetup": "Zendesk",
+    "cognitoSetup": "Cognito et MFA",
+    "platformSettings": "Général",
+    "environmentGuide": "Guide environnement et secrets",
+    "offlinePage": "Page Hors Ligne",
+    "landingEditor": "Éditeur landing page"
+  },
+  "footer": {
+    "privacyPolicy": "Politique de Confidentialité",
+    "termsOfUse": "Conditions d'Utilisation",
+    "cookiePolicy": "Politique des Cookies",
+    "contact": "Nous Contacter",
+    "about": "À Propos",
+    "blog": "Blog",
+    "copyright": "© {{year}} {{appName}}. Tous droits réservés.",
+    "gdpr": "RGPD",
+    "accessibility": "Accessibilité"
+  },
+  "errors": {
+    "generic": "Quelque chose s'est mal passé. Veuillez réessayer.",
+    "network": "Erreur réseau. Vérifiez votre connexion.",
+    "unauthorized": "Veuillez vous connecter pour continuer.",
+    "forbidden": "Vous n'avez pas la permission d'accéder à ceci.",
+    "notFound": "Page non trouvée.",
+    "validation": "Veuillez vérifier vos entrées et réessayer."
+  },
+  "accessibility": {
+    "skipToContent": "Aller au contenu principal",
+    "toggleTheme": "Basculer le mode sombre",
+    "openMenu": "Ouvrir le menu de navigation",
+    "closeMenu": "Fermer le menu de navigation",
+    "languageSelector": "Sélectionner la langue"
+  },
+  "simulateur": {
+    "meta": {
+      "title": "Simulateur de Rendement Locatif | Calcul Rentabilité Immobilier",
+      "description": "Calculez gratuitement le rendement brut, net et net-net de votre investissement locatif. Simulateur complet avec cash-flow, fiscalité et financement."
+    },
+    "title": "Simulateur de Rendement Locatif",
+    "subtitle": "Calculez la rentabilité de votre investissement immobilier en quelques clics. Rendement brut, net, cash-flow et fiscalité.",
+    "sections": {
+      "acquisition": "Acquisition",
+      "income": "Revenus",
+      "charges": "Charges",
+      "financing": "Financement",
+      "coInvestment": "Co-investissement",
+      "taxRegime": "Régime Fiscal",
+      "resale": "Revente",
+      "stressTest": "Stress Test",
+      "visitsDocs": "Visites & Documents",
+      "projectInfo": "Infos Projet",
+      "rentalMode": "Mode de location",
+      "optionalCharges": "Charges optionnelles",
+      "depreciation": "Amortissement",
+      "investorBreakdown": "Répartition par investisseur",
+      "subsidiesAndAids": "Aides et subventions",
+      "commonCharges": "Charges communes",
+      "financingFees": "Frais de financement",
+      "seasonalSpecificFees": "Frais spécifiques location saisonnière",
+      "deductibleDepreciation": "Amortissements déductibles"
+    },
+    "fields": {
+      "prixAchat": "Prix d'achat",
+      "fraisNotaire": "Frais de notaire",
+      "travaux": "Travaux",
+      "loyerMensuel": "Loyer mensuel",
+      "chargesCopro": "Charges copropriété",
+      "taxeFonciere": "Taxe foncière",
+      "assurancePNO": "Assurance PNO",
+      "gestionLocative": "Gestion locative",
+      "vacanceLocative": "Vacance locative",
+      "apportPersonnel": "Apport personnel",
+      "montantEmprunt": "Montant emprunt",
+      "tauxInteret": "Taux d'intérêt",
+      "dureeEmprunt": "Durée de l'emprunt",
+      "locationType": "Type de location",
+      "taxRegime": "Régime d'imposition"
+    },
+    "helpers": {
+      "fraisNotaire": "~7.5% ancien, ~2.5% neuf"
+    },
+    "units": {
+      "years": "ans",
+      "months": "mois",
+      "perMonth": "/mois",
+      "perYear": "/an",
+      "sqm": "m²",
+      "euroPerSqm": "€/m²",
+      "percent": "%"
+    },
+    "regimes": {
+      "locationNue": "Location nue",
+      "lmnp": "LMNP (Meublé)",
+      "microFoncier": "Micro-foncier",
+      "reelFoncier": "Régime réel foncier",
+      "microBic": "Micro-BIC",
+      "reelBic": "Régime réel BIC",
+      "abatement": "abattement"
+    },
+    "results": {
+      "title": "Résultats",
+      "yields": "Rendements",
+      "rendementBrut": "Rendement brut",
+      "rendementNet": "Rendement net",
+      "rendementNetNet": "Rendement net-net",
+      "afterTax": "Après impôts",
+      "cashflow": "Trésorerie",
+      "cashFlowMensuel": "Cash-flow mensuel",
+      "mensualiteCredit": "Mensualité crédit",
+      "effortEpargne": "Effort d'épargne",
+      "perMonth": "par mois",
+      "summary": "Synthèse",
+      "investissementTotal": "Investissement total",
+      "loyerAnnuel": "Loyer annuel net",
+      "afterVacancy": "Après vacance",
+      "chargesAnnuelles": "Charges annuelles",
+      "impotEstime": "Impôt estimé",
+      "taxNote": "TMI 30% + PS 17.2%",
+      "depreciation": "Amortissement",
+      "bicDeficit": "🎉 Déficit BIC",
+      "tri": "🎯 TRI",
+      "van": "💰 VAN (3%)",
+      "optimalDuration": "⏱️ Durée optimale",
+      "cumulativeCashflow": "Cash-flow cumulé",
+      "grossCapitalGain": "Plus-value brute",
+      "netCapitalGain": "Plus-value nette",
+      "totalGain": "Gain total",
+      "resalePrice": "Prix de revente"
+    },
+    "tooltips": {
+      "notaryFees": "~7.5% dans l'ancien, ~2.5% dans le neuf. Inclut les droits de mutation, émoluments du notaire et frais divers.",
+      "renovation": "Coût total des travaux de rénovation ou d'amélioration. Inclus dans l'investissement total et déductible en régime réel.",
+      "agencyFees": "Frais d'agence immobilière à l'achat. Souvent inclus dans le prix FAI (Frais d'Agence Inclus).",
+      "subsidies": "Aides à la rénovation : MaPrimeRénov' (jusqu'à 20 000€), aides locales, ANAH... Déduites du montant à emprunter.",
+      "ecoPTZ": "Prêt à Taux Zéro pour travaux de rénovation énergétique. Jusqu'à 50 000€ sur 20 ans. Cumulable avec MaPrimeRénov'.",
+      "vacancyRate": "Pourcentage du temps où le bien reste vacant (entre deux locataires, travaux...). Moyenne : 5-10% en location classique, 20-30% en saisonnier.",
+      "platformCommission": "Commission prélevée par la plateforme de réservation. Airbnb : ~15% (hôte). Booking : 15-18%. Abritel : 8%. Direct : 0%.",
+      "coOwnershipFees": "Charges de copropriété mensuelles (entretien parties communes, ascenseur, gardien...). 0€ si maison individuelle.",
+      "propertyTax": "Taxe foncière annuelle. Varie selon la commune et la valeur locative cadastrale. Peut augmenter après travaux.",
+      "landlordInsurance": "Assurance Propriétaire Non Occupant. Obligatoire en copro, recommandée partout. Couvre les dommages hors locataire. ~100-200€/an.",
+      "propertyManagement": "Pourcentage du loyer pour déléguer la gestion (recherche locataire, états des lieux, quittances...). Agence : 6-10%. 0% si gestion directe.",
+      "rentGuaranteeInsurance": "Garantie Loyers Impayés. Couvre les impayés et dégradations. ~2.5-4% du loyer annuel. Alternative : caution ou Visale.",
+      "maintenanceProvision": "Provision annuelle pour travaux d'entretien et réparations. Recommandé : 3-5% des loyers ou 500-1000€/an minimum.",
+      "accountant": "Honoraires comptable pour déclaration fiscale LMNP au réel. ~300-600€/an. Indispensable pour optimiser l'amortissement.",
+      "cfe": "Cotisation Foncière des Entreprises. Taxe locale pour les LMNP (pas en location nue). Varie selon commune : 100-500€/an. Exonéré la 1ère année.",
+      "borrowerInsurance": "Assurance décès-invalidité obligatoire. Taux annuel sur le capital emprunté. Banque : 0.3-0.5%. Délégation externe : 0.1-0.2%. Pensez à la délégation !",
+      "guaranteeFees": "Frais de garantie du prêt (caution ou hypothèque). Caution (Crédit Logement) : ~1% récupérable en partie. Hypothèque : ~1.5% non récupérable.",
+      "loanDuration": "Durée du prêt en années. Plus c'est long, plus les mensualités sont basses mais le coût total augmente. Standard : 20-25 ans.",
+      "grossYield": "Loyer annuel / Prix d'achat × 100. Indicateur simple mais ne tient pas compte des charges et du financement.",
+      "netYield": "(Loyers - Charges) / Investissement total × 100. Plus réaliste car inclut toutes les charges récurrentes.",
+      "netNetYield": "Rendement après impôts et prélèvements sociaux. Le vrai rendement dans votre poche.",
+      "cashFlow": "Différence entre les revenus locatifs et toutes les dépenses (charges + crédit). Positif = le bien s'autofinance.",
+      "effortEpargne": "Montant à sortir chaque mois de votre poche si le cash-flow est négatif.",
+      "purchasePrice": "Prix d'achat du bien immobilier hors frais. C'est le prix affiché dans l'annonce ou négocié avec le vendeur.",
+      "surface": "Surface habitable du bien en m². Utilisée pour calculer le prix au m² et comparer avec le marché local.",
+      "notaryFeesLong": "Frais de notaire (droits de mutation + émoluments). Ancien : ~7-8%. Neuf : ~2-3%. Calcul : % du prix d'achat.",
+      "agencyFeesLong": "Frais d'agence immobilière à l'achat, si à la charge de l'acheteur. Généralement 3-5% du prix.",
+      "subsidiesLong": "Aides à la rénovation : MaPrimeRénov' (jusqu'à 20 000€), aides locales, ANAH... Déduites du montant à emprunter.",
+      "ecoPTZLong": "Prêt à taux zéro pour travaux de rénovation énergétique. Jusqu'à 50 000€ sur 20 ans. Déduit du prêt bancaire classique.",
+      "monthlyRentLong": "Loyer mensuel hors charges que vous percevrez du locataire. Vérifiez les loyers du marché local sur SeLoger/LeBonCoin.",
+      "monthlyRentFurnishedLong": "Loyer mensuel pour une location meublée. Généralement 10-20% plus élevé qu'une location nue.",
+      "tenantTurnoverLong": "Nombre de changements de locataires par an. 1 = renouvellement annuel, 0.5 = tous les 2 ans.",
+      "refurbishmentCostLong": "Coût de remise en état à chaque changement (nettoyage, petites réparations, remplacement linge/vaisselle usée).",
+      "numberOfRoomsLong": "Nombre de chambres louées individuellement. Minimum 2 pour une co-location.",
+      "rentPerRoomLong": "Loyer mensuel par chambre, charges comprises ou non selon votre choix.",
+      "turnoverPerRoomLong": "Nombre moyen de changements par chambre par an. Co-location typique : 1-2 (baux 6-12 mois).",
+      "refurbishmentPerRoomLong": "Coût de remise en état par chambre à chaque départ (nettoyage, petites réparations).",
+      "annualGrossRentLong": "Total des loyers perçus sur l'année AVANT frais de plateforme et ménage. Estimez selon le taux d'occupation.",
+      "cleaningAnnualLong": "Coût total du ménage sur l'année. Estimez : nombre de locations × coût par ménage (40-80€ selon surface).",
+      "linenConsumablesLong": "Draps, serviettes, produits ménagers, café, savon... Comptez 200-500€/an selon le standing.",
+      "touristTaxLong": "Pour information uniquement. NON incluse dans le calcul car récupérable sur le voyageur.",
+      "coOwnershipFeesLong": "Charges de copropriété mensuelles (entretien parties communes, ascenseur, gardien...). 0€ si maison individuelle.",
+      "propertyTaxLong": "Taxe foncière annuelle payée au Trésor Public. Varie selon commune et surface.",
+      "landlordInsuranceLong": "Assurance Propriétaire Non Occupant. Obligatoire en copro, recommandée partout. ~100-200€/an.",
+      "maintenanceProvisionLong": "Provision pour entretien courant et petites réparations. Recommandé : 1-2% de la valeur du bien par an.",
+      "accountantLong": "Honoraires comptable pour la déclaration fiscale. Nécessaire en régime réel. Coût : 300-600€/an.",
+      "cfeLong": "Cotisation Foncière des Entreprises. Taxe locale pour les LMNP. Varie : 100-500€/an. Exonéré la 1ère année.",
+      "downPaymentLong": "Somme que vous apportez de votre épargne. Généralement 10-20% du projet. Plus l'apport est faible, plus l'effet de levier est fort.",
+      "interestRateLong": "Taux d'intérêt annuel du prêt (hors assurance). Taux actuels : ~3.5-4.5% sur 20 ans.",
+      "loanDurationLong": "Durée du prêt en années. Plus c'est long, plus les mensualités sont basses mais le coût total augmente.",
+      "applicationFeesLong": "Frais facturés par la banque pour étudier et monter le dossier de prêt. Souvent négociables. ~500-1500€.",
+      "guaranteeFeesLong": "Garantie demandée par la banque. Hypothèque : ~1.5%. Caution Crédit Logement : ~1% (partiellement restituable).",
+      "brokerFeesLong": "Rémunération du courtier si vous en utilisez un. Généralement 1% du prêt ou forfait ~1500-3000€.",
+      "borrowerInsuranceLong": "Assurance décès-invalidité obligatoire. Banque : 0.3-0.5%. Délégation externe : 0.1-0.2%. Pensez à la délégation !",
+      "resalePriceLong": "Estimation du prix de vente futur. Tenez compte de l'inflation immobilière (~2%/an) et des travaux réalisés.",
+      "resaleYearLong": "Horizon de détention prévu avant revente. Impact sur le cash-flow cumulé et l'impôt sur la plus-value.",
+      "resaleFeesLong": "Commission agence immobilière à la revente. Généralement 4-6% du prix de vente. 0% si vente entre particuliers."
+    },
+    "disclaimer": "Ce simulateur fournit une estimation indicative. Les calculs fiscaux sont simplifiés (TMI 30%). Consultez un conseiller fiscal pour une analyse personnalisée.",
+    "tabs": {
+      "acquisition": "Acquisition",
+      "revenus": "Revenus",
+      "financement": "Financement",
+      "coinvestissement": "Co-investissement",
+      "fiscalite": "Fiscalité",
+      "revente": "Revente",
+      "stressTest": "📉 Stress Test",
+      "visitesDocs": "📋 Visites & Docs"
+    },
+    "labels": {
+      "projectName": "Nom du projet",
+      "projectNameRequired": "Nom du projet *",
+      "address": "Adresse",
+      "addressOptional": "Adresse (optionnel)",
+      "surface": "Surface",
+      "announcementUrl": "URL de l'annonce",
+      "purchasePrice": "Prix d'achat",
+      "notaryFees": "Frais de notaire",
+      "renovation": "Travaux",
+      "agencyFees": "Frais d'agence",
+      "subsidies": "Subventions",
+      "ecoPTZ": "Éco-PTZ",
+      "unfurnishedRental": "Location nue",
+      "furnishedLongTerm": "Meublée longue durée",
+      "colocation": "Co-location",
+      "seasonal": "Saisonnière / Airbnb",
+      "monthlyRent": "Loyer mensuel",
+      "monthlyRentFurnished": "Loyer mensuel meublé",
+      "tenantTurnover": "Changements locataires/an",
+      "refurbishmentCost": "Frais remise en état",
+      "numberOfRooms": "Nombre de chambres",
+      "rentPerRoom": "Loyer par chambre",
+      "turnoverPerRoom": "Changements/an (par chambre)",
+      "refurbishmentPerRoom": "Frais remise en état/chambre",
+      "annualGrossRent": "Revenus locatifs annuels (brut)",
+      "cleaningAnnual": "Ménage (annuel)",
+      "linenConsumables": "Linge & consommables",
+      "touristTax": "Taxe de séjour",
+      "vacancyRate": "Vacance locative",
+      "platformCommission": "Commission plateforme",
+      "concierge": "Conciergerie",
+      "coOwnershipFees": "Charges copropriété",
+      "propertyTax": "Taxe foncière",
+      "landlordInsurance": "Assurance PNO",
+      "propertyManagement": "Gestion locative",
+      "rentGuaranteeInsurance": "Assurance GLI",
+      "maintenanceProvision": "Provision travaux",
+      "accountant": "Comptable",
+      "cfe": "CFE",
+      "downPayment": "Apport personnel",
+      "loanAmount": "Montant emprunt",
+      "interestRate": "Taux d'intérêt",
+      "loanDuration": "Durée",
+      "applicationFees": "Frais de dossier",
+      "guaranteeFees": "Frais de garantie",
+      "brokerFees": "Frais de courtage",
+      "borrowerInsurance": "Assurance emprunteur",
+      "multiInvestor": "Investissement à plusieurs",
+      "investorName": "Nom",
+      "investorShare": "Part",
+      "usesCredit": "Utilise un crédit immobilier",
+      "contribution": "Apport",
+      "credit": "Crédit",
+      "resalePrice": "Prix de revente",
+      "resaleYear": "Année de revente",
+      "resaleFees": "Frais de revente",
+      "taxBracket": "Tranche marginale",
+      "taxRegime": "Régime fiscal"
+    },
+    "messages": {
+      "saving": "Sauvegarde...",
+      "unsavedChanges": "Modifications non sauvegardées",
+      "savedAt": "Sauvegardé à",
+      "projectCreated": "Projet créé",
+      "projectDeleted": "Projet supprimé",
+      "projectSaved": "Projet sauvegardé",
+      "importSuccess": "Annonce importée avec succès",
+      "importError": "Erreur lors de l'import",
+      "linkCopied": "Lien copié dans le presse-papiers",
+      "deleteConfirm": "Êtes-vous sûr de vouloir supprimer ce projet ?",
+      "noProjects": "Aucun projet pour l'instant",
+      "createProject": "Créer un projet",
+      "newProject": "Nouveau projet",
+      "myProjects": "Mes Projets Immobiliers",
+      "manageSimulations": "Gérez vos simulations d'investissement locatif",
+      "cash": "Cash",
+      "borrowed": "Emprunté",
+      "fullCashPurchase": "💰 Achat 100% comptant - pas de crédit",
+      "rendementBrut": "Rendement brut",
+      "rendementNet": "Rendement net",
+      "rendementNetNet": "Rendement net-net",
+      "cashFlowMensuel": "Cash-flow mensuel",
+      "mensualite": "Mensualité",
+      "effortEpargne": "Effort d'épargne",
+      "investissementTotal": "Investissement total",
+      "loyerAnnuel": "Loyer annuel",
+      "chargesAnnuelles": "Charges annuelles",
+      "impotEstime": "Impôt estimé",
+      "capitalRestant": "Capital restant dû",
+      "capitalRembourse": "Capital remboursé",
+      "interetsPayes": "Intérêts payés",
+      "cashFlowCumule": "Cash-flow cumulé",
+      "plusValueBrute": "Plus-value brute",
+      "plusValueNette": "Plus-value nette",
+      "prixM2": "Prix au m²",
+      "tri": "TRI",
+      "van": "VAN",
+      "createFirstProject": "Créez votre premier projet pour commencer à simuler vos investissements"
+    },
+    "buttons": {
+      "create": "Créer",
+      "cancel": "Annuler",
+      "delete": "Supprimer",
+      "import": "Importer",
+      "importing": "Import en cours...",
+      "exportPdf": "Exporter en PDF",
+      "copyLink": "Copier le lien de partage",
+      "importAnnouncement": "Importer une annonce",
+      "addInvestor": "Ajouter un investisseur",
+      "negotiationLetter": "Lettre de négociation",
+      "createFirstProject": "Créer mon premier projet",
+      "createAndStart": "Créer et commencer",
+      "duplicate": "Dupliquer"
+    },
+    "ui": {
+      "loading": "Chargement...",
+      "savedAt": "Sauvegardé à {{time}}",
+      "totalMust100": "⚠️ Le total doit faire 100%",
+      "rate": "Taux",
+      "totalCashPurchase": "Apport total (achat comptant)",
+      "years": "ans",
+      "pricePerSqm": "Prix au m²",
+      "compare": "Comparer",
+      "compareSelected": "Comparer la sélection",
+      "backToProjects": "Retour",
+      "newProject": "Nouveau Projet",
+      "noProjectsYet": "Aucun projet. Créez votre première simulation !",
+      "selectToCompare": "Sélectionnez 2 projets à comparer",
+      "comparison": "Comparaison",
+      "acquisition": "Acquisition",
+      "financing": "Financement",
+      "yields": "Rendements",
+      "cashflow": "Cash-flow",
+      "resaleAfterYears": "Revente ({{years}} ans)",
+      "documentGenerated": "Document généré par le Simulateur Immobilier",
+      "investmentSummary": "Résumé de l'investissement",
+      "profitabilityIndicators": "Indicateurs de rentabilité",
+      "afterTaxes": "Après impôts",
+      "onYears": "Sur {{years}} ans",
+      "optimalDuration": "Durée optimale",
+      "triMax": "TRI max",
+      "axisYears": "Années",
+      "modifiedOn": "Modifié le",
+      "totalRent": "Loyer total",
+      "rooms": "chambres",
+      "generatedOn": "Généré le",
+      "loanAmount": "Montant emprunté",
+      "interestRate": "Taux d'intérêt",
+      "duration": "Durée",
+      "monthlyPaymentExclInsurance": "Mensualité (hors assurance)",
+      "borrowerInsuranceYear": "Assurance emprunteur",
+      "perYear": "/an",
+      "resaleSimulation": "Simulation revente",
+      "atYears": "à {{years}} ans",
+      "removeFromCompare": "Retirer de la comparaison",
+      "addToCompare": "Ajouter à la comparaison",
+      "projectsSelectedForComparison": "{{count}}/2 projets sélectionnés pour comparaison",
+      "projectComparison": "Comparaison de projets",
+      "duplicateProject": "Dupliquer le projet"
+    },
+    "projectList": {
+      "purchasePrice": "Prix d'achat",
+      "netYield": "Rendement net",
+      "monthlyCashflow": "Cash-flow mensuel"
+    },
+    "comparison": {
+      "purchasePrice": "Prix d'achat",
+      "surface": "Surface",
+      "totalInvestment": "Investissement total",
+      "downPayment": "Apport",
+      "loanAmount": "Montant emprunté",
+      "monthlyPayment": "Mensualité",
+      "grossYield": "Rendement brut",
+      "netYield": "Rendement net",
+      "netNetYield": "Rendement net-net",
+      "monthlyCashflow": "CF mensuel",
+      "annualCashflow": "CF annuel",
+      "grossCapitalGain": "Plus-value brute",
+      "netCapitalGain": "Plus-value nette",
+      "totalGain": "Gain total",
+      "pricePerSqm": "Prix/m²"
+    },
+    "rentalModes": {
+      "classique": {
+        "title": "📋 Location nue classique",
+        "pros": "✅ Avantages",
+        "cons": "❌ Inconvénients",
+        "prosList": [
+          "Gestion simple",
+          "Peu de turnover",
+          "Déficit foncier possible"
+        ],
+        "consList": [
+          "Rendement plus faible",
+          "Loyers parfois encadrés"
+        ]
+      },
+      "meublee": {
+        "title": "🛋️ Meublée Longue Durée",
+        "pros": [
+          "Loyers +10-20%",
+          "Statut LMNP avantageux",
+          "Amortissements déductibles",
+          "Abattement 50% (micro-BIC)"
+        ],
+        "cons": [
+          "Bail 1 an (turnover)",
+          "Usure du mobilier",
+          "Investissement ameublement"
+        ],
+        "prosList": [
+          "Statut LMNP avantageux",
+          "Loyers plus élevés"
+        ],
+        "consList": [
+          "Investissement ameublement",
+          "Usure du mobilier"
+        ],
+        "prosTitle": "+ Avantages",
+        "consTitle": "− Inconvénients"
+      },
+      "colocation": {
+        "title": "👥 Co-location",
+        "pros": [
+          "Rendement très élevé",
+          "Risque dilué (multi-locataires)",
+          "Demande forte (étudiants, jeunes actifs)",
+          "Statut LMNP applicable"
+        ],
+        "cons": [
+          "Gestion intensive",
+          "Turnover élevé",
+          "Aménagements nécessaires",
+          "Gestion conflits colocataires"
+        ],
+        "prosList": [
+          "Rendement très élevé",
+          "Pas d'impayés",
+          "Paiement à l'avance"
+        ],
+        "consList": [
+          "Gestion intensive",
+          "Turnover élevé",
+          "Gestion conflits colocataires"
+        ],
+        "prosTitle": "+ Avantages",
+        "consTitle": "− Inconvénients"
+      },
+      "saisonniere": {
+        "title": "✈️ Saisonnière / Airbnb",
+        "pros": [
+          "Rendement potentiel max",
+          "Flexibilité (usage perso)",
+          "Paiement à l'avance",
+          "Pas d'impayés"
+        ],
+        "cons": [
+          "Gestion très intensive",
+          "Saisonnalité revenus",
+          "Réglementation stricte",
+          "Charges élevées"
+        ],
+        "prosList": [
+          "Rendement potentiel max",
+          "Statut LMNP applicable"
+        ],
+        "consList": [
+          "Gestion très intensive",
+          "Saisonnalité revenus",
+          "Réglementation stricte",
+          "Charges élevées",
+          "Aménagements nécessaires"
+        ],
+        "prosTitle": "+ Avantages",
+        "consTitle": "− Inconvénients"
+      },
+      "nue": {
+        "title": "🏠 Location Nue",
+        "prosTitle": "+ Avantages",
+        "consTitle": "− Inconvénients",
+        "pros": [
+          "Gestion simple",
+          "Bail 3 ans (stabilité)",
+          "Peu de turnover",
+          "Déficit foncier possible"
+        ],
+        "cons": [
+          "Rendement plus faible",
+          "Loyers parfois encadrés",
+          "Fiscalité lourde (TMI)"
+        ]
+      }
+    },
+    "sliders": {
+      "vacancyRate": "Vacance locative: {{value}}%",
+      "platformCommission": "Commission plateforme: {{value}}%",
+      "concierge": "Conciergerie: {{value}}%",
+      "propertyManagement": "Gestion locative: {{value}}%",
+      "gliInsurance": "Assurance GLI (loyers impayés): {{value}}%"
+    },
+    "dialogs": {
+      "createProject": "Nouveau Projet",
+      "importAnnouncement": "Importer une annonce",
+      "importDescription": "Collez l'URL d'une annonce immobilière pour pré-remplir automatiquement les champs.",
+      "importPlaceholder": "https://www.leboncoin.fr/ventes_immobilieres/...",
+      "supportedPlatforms": "Plateformes supportées : LeBonCoin, SeLoger, Bien'ici, Logic-Immo",
+      "deleteConfirmTitle": "Supprimer le projet ?",
+      "deleteConfirmMessage": "Cette action est irréversible. Le projet \"{{name}}\" sera définitivement supprimé.",
+      "duplicateProject": "Dupliquer le projet",
+      "duplicateDescription": "Entrez un nom pour la copie du projet."
+    },
+    "pdf": {
+      "purchasePrice": "Prix d'achat",
+      "surface": "Surface",
+      "totalInvestment": "Investissement total",
+      "downPayment": "Apport personnel",
+      "grossYield": "Rendement brut",
+      "netYield": "Rendement net",
+      "netNetYield": "Rendement net-net",
+      "afterTaxes": "Après impôts",
+      "tri": "TRI",
+      "onYears": "Sur {{years}} ans",
+      "monthlyCashflow": "Cash-flow mensuel",
+      "monthlyPayment": "Mensualité crédit",
+      "annualNetRent": "Loyer annuel net",
+      "annualCharges": "Charges annuelles",
+      "resalePrice": "Prix de revente",
+      "netCapitalGain": "Plus-value nette",
+      "totalGain": "Gain total",
+      "optimalDuration": "Durée optimale",
+      "triMax": "TRI max",
+      "investmentSummary": "Résumé de l'investissement",
+      "profitabilityIndicators": "Indicateurs de rentabilité",
+      "loanAmount": "Montant emprunté",
+      "interestRate": "Taux d'intérêt",
+      "duration": "Durée",
+      "borrowerInsurance": "Assurance emprunteur",
+      "grossCapitalGain": "Plus-value brute"
+    },
+    "charts": {
+      "years": "Années",
+      "loanAmortization": "Amortissement du crédit",
+      "remainingCapital": "Capital restant dû",
+      "capitalRepaid": "Capital remboursé",
+      "interestPaid": "Intérêts payés",
+      "cumulativeCashflow": "Cash-flow cumulé",
+      "cumulativeCF": "CF cumulé",
+      "triEvolution": "Évolution TRI par durée",
+      "investmentEvolution": "Évolution de l'investissement",
+      "netWealth": "Patrimoine net",
+      "propertyValueSubtitle": "Valeur du bien - Capital restant dû (avec +2%/an de valorisation)",
+      "cashflowSubtitle": "Flux de trésorerie cumulé depuis l'apport initial",
+      "capitalInterestDistribution": "Répartition capital / intérêts par année",
+      "propertyValue": "Valeur du bien"
+    },
+    "stressTest": {
+      "title": "📉 Stress Test",
+      "description": "Simulez l'impact de scénarios défavorables sur votre investissement.",
+      "vacancyIncrease": "Augmentation vacance",
+      "rentDecrease": "Baisse des loyers",
+      "rateIncrease": "Hausse des taux",
+      "priceDecrease": "Baisse du prix",
+      "scenario": "Scénario",
+      "baseCase": "Cas de base",
+      "stressed": "Stressé",
+      "impact": "Impact"
+    },
+    "coinvestment": {
+      "distributionByInvestor": "Répartition par investisseur",
+      "contribution": "Apport",
+      "investment": "Investissement",
+      "rentPerYear": "Loyer/an",
+      "chargesPerYear": "Charges/an",
+      "monthlyCF": "CF mensuel",
+      "annualCF": "CF annuel"
+    },
+    "visitDocs": {
+      "announcement": "Annonce",
+      "compromise": "Compromis",
+      "diagnostics": "Diagnostics",
+      "photos": "Photos",
+      "other": "Autre"
+    }
+  }
+}

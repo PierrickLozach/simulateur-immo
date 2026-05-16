@@ -1,0 +1,268 @@
+service: base-saas-portal-frontend
+
+frameworkVersion: '3'
+
+plugins:
+  - serverless-offline
+
+custom:
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'eu-central-1'}
+  corsOrigins:
+    dev: http://localhost:3000
+    staging: https://staging.yourdomain.com
+    production: https://app.yourdomain.com
+
+  # ECR
+  ecrRepository: saas-portal-frontend-${self:custom.stage}
+
+  # S3 bucket for static assets
+  assetsBucket: saas-portal-static-${self:custom.stage}
+
+  # CloudFront
+  cloudfrontDistribution: ${env:CLOUDFRONT_DISTRIBUTION_ID, ''}
+
+  serverless-offline:
+    httpPort: 3000
+
+provider:
+  name: aws
+  region: ${self:custom.region}
+  stage: ${self:custom.stage}
+  logRetentionInDays: 30
+  
+  ecr:
+    images:
+      frontend:
+        path: ../frontend
+        file: Dockerfile
+
+  environment:
+    NODE_ENV: ${self:custom.stage}
+    API_URL: ${env:API_URL, 'http://localhost:3001'}
+    APP_URL: ${env:APP_URL, 'http://localhost:3000'}
+    CORS_ORIGIN: ${self:custom.corsOrigins.${self:custom.stage}, self:custom.corsOrigins.dev}
+
+functions:
+  ssr:
+    image:
+      name: frontend
+    timeout: 30
+    memorySize: 512
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: GET
+      - httpApi:
+          path: /
+          method: GET
+
+resources:
+  Resources:
+    # S3 bucket for static assets (JS, CSS, images)
+    StaticAssetsBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:custom.assetsBucket}
+        OwnershipControls:
+          Rules:
+            - ObjectOwnership: BucketOwnerEnforced
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders: ['*']
+              AllowedMethods: [GET]
+              AllowedOrigins:
+                - ${self:custom.corsOrigins.${self:custom.stage}, self:custom.corsOrigins.dev}
+              MaxAge: 3600
+
+    # CloudFront Origin Access Identity
+    CloudFrontOAI:
+      Type: AWS::CloudFront::CloudFrontOriginAccessIdentity
+      Properties:
+        CloudFrontOriginAccessIdentityConfig:
+          Comment: OAI for ${self:custom.assetsBucket}
+
+    # S3 bucket policy allowing CloudFront access
+    StaticAssetsBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref StaticAssetsBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                CanonicalUser: !GetAtt CloudFrontOAI.S3CanonicalUserId
+              Action: s3:GetObject
+              Resource: !Sub '${StaticAssetsBucket.Arn}/*'
+            - Sid: DenyInsecureTransport
+              Effect: Deny
+              Principal: '*'
+              Action: s3:*
+              Resource:
+                - !Sub '${StaticAssetsBucket.Arn}'
+                - !Sub '${StaticAssetsBucket.Arn}/*'
+              Condition:
+                Bool:
+                  aws:SecureTransport: false
+
+    CloudFrontSecurityHeadersPolicy:
+      Type: AWS::CloudFront::ResponseHeadersPolicy
+      Properties:
+        ResponseHeadersPolicyConfig:
+          Name: !Sub saas-portal-security-headers-${self:custom.stage}
+          SecurityHeadersConfig:
+            ContentTypeOptions:
+              Override: true
+            FrameOptions:
+              FrameOption: DENY
+              Override: true
+            ReferrerPolicy:
+              ReferrerPolicy: strict-origin-when-cross-origin
+              Override: true
+            XSSProtection:
+              Protection: true
+              ModeBlock: true
+              Override: true
+            StrictTransportSecurity:
+              AccessControlMaxAgeSec: 31536000
+              IncludeSubdomains: true
+              Override: true
+
+    # CloudFront Distribution
+    CloudFrontDistribution:
+      Type: AWS::CloudFront::Distribution
+      Properties:
+        DistributionConfig:
+          Enabled: true
+          DefaultRootObject: ''
+          HttpVersion: http2and3
+          PriceClass: PriceClass_100
+          Comment: Base SaaS Portal - ${self:custom.stage}
+
+          Origins:
+            # Static assets from S3
+            - Id: S3Origin
+              DomainName: !GetAtt StaticAssetsBucket.RegionalDomainName
+              S3OriginConfig:
+                OriginAccessIdentity: !Sub 'origin-access-identity/cloudfront/${CloudFrontOAI}'
+
+            # SSR Lambda via API Gateway
+            - Id: SSROrigin
+              DomainName:
+                Fn::Select:
+                  - 2
+                  - Fn::Split:
+                      - '/'
+                      - !GetAtt HttpApi.ApiEndpoint
+              CustomOriginConfig:
+                OriginProtocolPolicy: https-only
+                HTTPSPort: 443
+
+          DefaultCacheBehavior:
+            TargetOriginId: SSROrigin
+            ViewerProtocolPolicy: redirect-to-https
+            ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD]
+            ForwardedValues:
+              QueryString: true
+              Cookies:
+                Forward: all
+              Headers:
+                - Accept
+                - Accept-Language
+                - Authorization
+            DefaultTTL: 0
+            MaxTTL: 0
+            MinTTL: 0
+
+          CacheBehaviors:
+            # Static assets with long cache
+            - PathPattern: '/static/*'
+              TargetOriginId: S3Origin
+              ViewerProtocolPolicy: redirect-to-https
+              ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+              AllowedMethods: [GET, HEAD]
+              CachedMethods: [GET, HEAD]
+              ForwardedValues:
+                QueryString: false
+                Cookies:
+                  Forward: none
+              DefaultTTL: 31536000
+              MaxTTL: 31536000
+              MinTTL: 31536000
+              Compress: true
+
+            # Assets (JS, CSS, images)
+            - PathPattern: '/assets/*'
+              TargetOriginId: S3Origin
+              ViewerProtocolPolicy: redirect-to-https
+              ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+              AllowedMethods: [GET, HEAD]
+              CachedMethods: [GET, HEAD]
+              ForwardedValues:
+                QueryString: false
+                Cookies:
+                  Forward: none
+              DefaultTTL: 31536000
+              MaxTTL: 31536000
+              Compress: true
+
+            # Service worker - no cache
+            - PathPattern: '/sw.js'
+              TargetOriginId: S3Origin
+              ViewerProtocolPolicy: redirect-to-https
+              ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+              AllowedMethods: [GET, HEAD]
+              CachedMethods: [GET, HEAD]
+              ForwardedValues:
+                QueryString: false
+                Cookies:
+                  Forward: none
+              DefaultTTL: 0
+              MaxTTL: 0
+              MinTTL: 0
+
+            # Manifest
+            - PathPattern: '/manifest.json'
+              TargetOriginId: S3Origin
+              ViewerProtocolPolicy: redirect-to-https
+              ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+              AllowedMethods: [GET, HEAD]
+              ForwardedValues:
+                QueryString: false
+                Cookies:
+                  Forward: none
+              DefaultTTL: 86400
+              MaxTTL: 86400
+
+            # Locale files
+            - PathPattern: '/locales/*'
+              TargetOriginId: S3Origin
+              ViewerProtocolPolicy: redirect-to-https
+              ResponseHeadersPolicyId: !Ref CloudFrontSecurityHeadersPolicy
+              AllowedMethods: [GET, HEAD]
+              ForwardedValues:
+                QueryString: false
+                Cookies:
+                  Forward: none
+              DefaultTTL: 3600
+              MaxTTL: 86400
+
+          ViewerCertificate:
+            CloudFrontDefaultCertificate: true
+            MinimumProtocolVersion: TLSv1.2_2021
+
+  Outputs:
+    CloudFrontDistributionId:
+      Value: !Ref CloudFrontDistribution
+    CloudFrontDomainName:
+      Value: !GetAtt CloudFrontDistribution.DomainName
+    StaticBucketName:
+      Value: !Ref StaticAssetsBucket

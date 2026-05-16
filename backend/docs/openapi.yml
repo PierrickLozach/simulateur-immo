@@ -1,0 +1,1595 @@
+openapi: 3.0.3
+info:
+  title: Base SaaS Portal API
+  description: |
+    RESTful API for the Base SaaS Portal. Supports OAuth 2.0 authentication via Amazon Cognito.
+    
+    ## Authentication
+    All protected endpoints require a Bearer token in the Authorization header.
+    Tokens are obtained via the `/auth/login` endpoint or through social login providers.
+    
+    ## API Versioning
+    The API is versioned via URL path (e.g., `/api/v1/`). Breaking changes will result in a new version.
+    
+    ## Rate Limiting
+    Endpoints are rate-limited. When exceeded, you'll receive a 429 status with `Retry-After` header.
+    
+    ## GDPR Compliance
+    This API supports GDPR data export and deletion requests via the `/gdpr` endpoints.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@yourdomain.com
+  license:
+    name: MIT
+
+servers:
+  - url: /api/v1
+    description: Current deployment (recommended for in-app docs testing)
+  - url: http://localhost:3001/api/v1
+    description: Local development
+  - url: http://localhost:3001/api/v2
+    description: Local development (v2 preview)
+  - url: https://api.staging.yourdomain.com/api/v1
+    description: Staging
+  - url: https://api.yourdomain.com/api/v1
+    description: Production
+
+tags:
+  - name: Health
+    description: Service health check
+  - name: Auth
+    description: Authentication and authorization
+  - name: Users
+    description: User profile and preferences
+  - name: Blog
+    description: Public blog content
+  - name: Payments
+    description: Subscription and payment management
+  - name: Features
+    description: Feature flags and trials
+  - name: Feedback
+    description: User feedback collection
+  - name: GDPR
+    description: Data privacy and GDPR compliance
+  - name: Audit
+    description: Client and server activity tracking
+  - name: Admin
+    description: Admin-only operations
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito JWT access token
+    cognitoOAuth:
+      type: oauth2
+      description: |
+        OAuth 2.0 via Amazon Cognito hosted UI. Configure your tenant/user pool domain and social IdPs.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://your-cognito-domain.auth.eu-central-1.amazoncognito.com/oauth2/authorize
+          tokenUrl: https://your-cognito-domain.auth.eu-central-1.amazoncognito.com/oauth2/token
+          scopes:
+            openid: OpenID Connect scope
+            email: Access to email claim
+            profile: Access to profile claims
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        locale:
+          type: string
+          enum: [en, fr]
+        themePreference:
+          type: string
+          enum: [LIGHT, DARK, SYSTEM]
+        role:
+          type: string
+          enum: [USER, ADMIN, SUPER_ADMIN]
+        subscription:
+          $ref: '#/components/schemas/SubscriptionSummary'
+
+    SubscriptionSummary:
+      type: object
+      properties:
+        tier:
+          type: string
+          enum: [FREE, PRO, ENTERPRISE]
+        status:
+          type: string
+          enum: [ACTIVE, PAST_DUE, CANCELED, TRIALING]
+
+    BlogPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        excerpt:
+          type: string
+        content:
+          type: string
+        featuredImage:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        author:
+          type: object
+          properties:
+            id:
+              type: string
+            firstName:
+              type: string
+            lastName:
+              type: string
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              slug:
+                type: string
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              slug:
+                type: string
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                      version:
+                        type: string
+                      timestamp:
+                        type: string
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, acceptTerms, acceptPrivacy]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                locale:
+                  type: string
+                  enum: [en, fr]
+                acceptTerms:
+                  type: boolean
+                acceptPrivacy:
+                  type: boolean
+      responses:
+        '200':
+          description: Registration successful
+        '400':
+          description: Validation error
+        '409':
+          description: User already exists
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful, returns tokens and user data
+        '401':
+          description: Invalid credentials
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: New tokens returned
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Initiate password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Reset code sent if account exists
+
+  /auth/social/{provider}/callback:
+    post:
+      tags: [Auth]
+      summary: Complete social login callback
+      description: |
+        Handles social identity callback payloads (Google, Facebook, Apple, GitHub).
+        In Cognito-hosted flows this is typically called after token exchange.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google, facebook, apple, github]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken:
+                  type: string
+                  description: Cognito ID token returned from hosted UI flow.
+      responses:
+        '200':
+          description: Social login completed
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/User'
+    put:
+      tags: [Users]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                locale:
+                  type: string
+      responses:
+        '200':
+          description: Updated profile
+
+  /blog/posts:
+    get:
+      tags: [Blog]
+      summary: List published blog posts
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of blog posts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BlogPost'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Blog]
+      summary: Create a blog post (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, content]
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+                excerpt:
+                  type: string
+                featuredImage:
+                  type: string
+                status:
+                  type: string
+                  enum: [DRAFT, PUBLISHED, ARCHIVED]
+                categoryIds:
+                  type: array
+                  items:
+                    type: string
+                tagIds:
+                  type: array
+                  items:
+                    type: string
+                locale:
+                  type: string
+                  enum: [en, fr]
+                metaTitle:
+                  type: string
+                metaDescription:
+                  type: string
+      responses:
+        '201':
+          description: Blog post created
+
+  /blog/posts/{slug}:
+    get:
+      tags: [Blog]
+      summary: Get a blog post by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Blog post details
+        '404':
+          description: Post not found
+
+  /payments/checkout:
+    post:
+      tags: [Payments]
+      summary: Create checkout session
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tier]
+              properties:
+                tier:
+                  type: string
+                  enum: [PRO, ENTERPRISE]
+                interval:
+                  type: string
+                  enum: [monthly, yearly]
+                  default: monthly
+      responses:
+        '200':
+          description: Checkout session data
+
+  /features:
+    get:
+      tags: [Features]
+      summary: List features with access status
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of features
+
+  /features/{featureKey}/trial:
+    post:
+      tags: [Features]
+      summary: Start a free trial
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: featureKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trial started
+        '409':
+          description: Trial already used
+
+  /feedback:
+    get:
+      tags: [Feedback]
+      summary: List current user's feedback submissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Feedback list
+    post:
+      tags: [Feedback]
+      summary: Submit feedback
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, subject, message]
+              properties:
+                type:
+                  type: string
+                  enum: [BUG, FEATURE_REQUEST, GENERAL, COMPLAINT]
+                subject:
+                  type: string
+                message:
+                  type: string
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+      responses:
+        '201':
+          description: Feedback submitted
+
+  /audit/track:
+    post:
+      tags: [Audit]
+      summary: Track a user page view or UI action
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                type:
+                  type: string
+                  enum: [PAGE_VIEW, UI_ACTION]
+                  default: PAGE_VIEW
+                path:
+                  type: string
+                  description: Route path, must start with /
+                title:
+                  type: string
+                referrer:
+                  type: string
+                metadata:
+                  type: object
+      responses:
+        '200':
+          description: Event tracked
+
+  /gdpr/export:
+    post:
+      tags: [GDPR]
+      summary: Request data export
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Export created with download URL
+
+  /gdpr/delete:
+    post:
+      tags: [GDPR]
+      summary: Request account deletion
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Deletion request created
+
+  /gdpr/consent:
+    post:
+      tags: [GDPR]
+      summary: Update consent preferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                consents:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                        enum: [TERMS_OF_SERVICE, PRIVACY_POLICY, MARKETING_EMAIL, ANALYTICS, COOKIES]
+                      granted:
+                        type: boolean
+      responses:
+        '200':
+          description: Consent updated
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Get admin dashboard stats
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dashboard statistics
+        '403':
+          description: Admin access required
+
+  /admin/stats/mrr:
+    get:
+      tags: [Admin]
+      summary: Get MRR statistics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: MRR and revenue data
+
+  /admin/features:
+    get:
+      tags: [Admin]
+      summary: List all feature flags (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Feature list
+    post:
+      tags: [Admin]
+      summary: Create a feature flag (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, name]
+              properties:
+                key:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                enabled:
+                  type: boolean
+                rolloutPercentage:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                trialDurationDays:
+                  type: integer
+                requiredTier:
+                  type: string
+                  enum: [FREE, PRO, ENTERPRISE]
+      responses:
+        '201':
+          description: Feature created
+
+  /admin/features/{id}:
+    put:
+      tags: [Admin]
+      summary: Update a feature flag by ID or key (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Feature updated
+
+  /admin/blog/posts:
+    get:
+      tags: [Admin]
+      summary: List blog posts for admin, including drafts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [DRAFT, PUBLISHED, ARCHIVED]
+      responses:
+        '200':
+          description: Admin blog list
+
+  /blog/tags:
+    get:
+      tags: [Blog]
+      summary: List blog tags
+      responses:
+        '200':
+          description: Tag list
+    post:
+      tags: [Blog]
+      summary: Create a blog tag (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Tag created
+
+  /public/config:
+    get:
+      tags: [Health]
+      summary: Get public runtime configuration
+      responses:
+        '200':
+          description: Public configuration values
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      zendesk:
+                        type: object
+                        properties:
+                          enabled:
+                            type: boolean
+                          chatKey:
+                            type: string
+                          subdomain:
+                            type: string
+                      locales:
+                        type: object
+                        properties:
+                          default:
+                            type: string
+                          available:
+                            type: array
+                            items:
+                              type: string
+                      payment:
+                        type: object
+                        properties:
+                          active:
+                            type: string
+                            enum: [paddle, stripe]
+                          fallback:
+                            type: string
+                            enum: [paddle, stripe]
+                      socialProviders:
+                        type: object
+                        properties:
+                          google:
+                            type: object
+                            properties:
+                              enabled:
+                                type: boolean
+                          facebook:
+                            type: object
+                            properties:
+                              enabled:
+                                type: boolean
+                          apple:
+                            type: object
+                            properties:
+                              enabled:
+                                type: boolean
+                          github:
+                            type: object
+                            properties:
+                              enabled:
+                                type: boolean
+                              authUrl:
+                                type: string
+
+  /docs:
+    get:
+      tags: [Health]
+      summary: Render Swagger UI HTML page
+      responses:
+        '200':
+          description: Swagger UI page
+
+  /docs/openapi:
+    get:
+      tags: [Health]
+      summary: Get raw OpenAPI specification
+      responses:
+        '200':
+          description: OpenAPI YAML
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Complete password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, newPassword, confirmPassword]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  description: Required when Cognito flow is enabled.
+                newPassword:
+                  type: string
+                confirmPassword:
+                  type: string
+      responses:
+        '200':
+          description: Password reset completed
+
+  /auth/confirm-email:
+    post:
+      tags: [Auth]
+      summary: Confirm user email address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  description: Required when Cognito flow is enabled.
+      responses:
+        '200':
+          description: Email confirmation completed
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout and revoke refresh token
+      responses:
+        '200':
+          description: Logout completed
+
+  /auth/mfa/setup:
+    post:
+      tags: [Auth]
+      summary: Initialize MFA enrollment
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: MFA setup data returned
+
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      summary: Verify MFA challenge or setup code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                session:
+                  type: string
+                  description: Login MFA challenge session token.
+                setupSession:
+                  type: string
+                  description: MFA setup session token.
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: MFA verification succeeded
+
+  /auth/oauth/callback:
+    post:
+      tags: [Auth]
+      summary: Exchange OAuth authorization code for tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, codeVerifier, redirectUri]
+              properties:
+                code:
+                  type: string
+                codeVerifier:
+                  type: string
+                redirectUri:
+                  type: string
+                  format: uri
+      responses:
+        '200':
+          description: OAuth token exchange succeeded
+
+  /users/me/preferences:
+    put:
+      tags: [Users]
+      summary: Update user preferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                themePreference:
+                  type: string
+                  enum: [LIGHT, DARK, SYSTEM]
+                locale:
+                  type: string
+                  enum: [en, fr]
+                adminWidgetLayouts:
+                  type: object
+      responses:
+        '200':
+          description: Preferences updated
+
+  /users/me/onboarding:
+    put:
+      tags: [Users]
+      summary: Update onboarding progress
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                step:
+                  type: integer
+                  minimum: 0
+                completed:
+                  type: boolean
+      responses:
+        '200':
+          description: Onboarding progress updated
+
+  /users/me/avatar:
+    post:
+      tags: [Users]
+      summary: Create avatar upload request or direct upload
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contentType]
+              properties:
+                contentType:
+                  type: string
+                fileName:
+                  type: string
+                key:
+                  type: string
+                directUpload:
+                  type: boolean
+                dataBase64:
+                  type: string
+      responses:
+        '200':
+          description: Avatar upload details returned
+
+  /users/me/sync-state:
+    get:
+      tags: [Users]
+      summary: Retrieve offline sync state and conflict history
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sync state data
+
+  /blog/categories:
+    get:
+      tags: [Blog]
+      summary: List blog categories
+      responses:
+        '200':
+          description: Category list
+    post:
+      tags: [Blog]
+      summary: Create blog category (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+      responses:
+        '201':
+          description: Category created
+
+  /blog/images:
+    post:
+      tags: [Blog]
+      summary: Generate blog image upload request (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contentType]
+              properties:
+                contentType:
+                  type: string
+                fileName:
+                  type: string
+                key:
+                  type: string
+                directUpload:
+                  type: boolean
+                dataBase64:
+                  type: string
+      responses:
+        '200':
+          description: Upload URL or direct-upload instructions
+
+  /blog/posts/{id}:
+    put:
+      tags: [Blog]
+      summary: Update a blog post (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Blog post updated
+    delete:
+      tags: [Blog]
+      summary: Delete a blog post (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Blog post deleted
+
+  /features/{featureKey}/access:
+    get:
+      tags: [Features]
+      summary: Check access for one feature
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: featureKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Access status
+
+  /gdpr/requests:
+    get:
+      tags: [GDPR]
+      summary: Get GDPR requests and consent flags
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: GDPR request history
+
+  /payments/subscription:
+    get:
+      tags: [Payments]
+      summary: Get current subscription details
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription details
+
+  /payments/subscription/cancel:
+    post:
+      tags: [Payments]
+      summary: Cancel subscription at period end
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cancellation scheduled
+
+  /payments/invoices:
+    get:
+      tags: [Payments]
+      summary: List subscription invoices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Invoice list
+
+  /payments/webhook/{provider}:
+    post:
+      tags: [Payments]
+      summary: Payment webhook receiver (Paddle or Stripe)
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [paddle, stripe]
+      responses:
+        '200':
+          description: Webhook accepted
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List users (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: tier
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User list
+
+  /admin/users/{id}:
+    put:
+      tags: [Admin]
+      summary: Update a user account (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum: [USER, ADMIN, SUPER_ADMIN]
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED, PENDING_DELETION]
+                subscriptionTier:
+                  type: string
+                  enum: [FREE, PRO, ENTERPRISE]
+      responses:
+        '200':
+          description: User updated
+    delete:
+      tags: [Admin]
+      summary: Delete and pseudonymize a user (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: User deleted
+
+  /admin/users/{id}/reset-password:
+    post:
+      tags: [Admin]
+      summary: Reset a user password (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newPassword, confirmPassword]
+              properties:
+                newPassword:
+                  type: string
+                confirmPassword:
+                  type: string
+      responses:
+        '200':
+          description: Password reset completed
+
+  /admin/config:
+    get:
+      tags: [Admin]
+      summary: Read system configuration (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Configuration entries
+    put:
+      tags: [Admin]
+      summary: Upsert system configuration (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, value]
+              properties:
+                key:
+                  type: string
+                value:
+                  type: object
+                category:
+                  type: string
+      responses:
+        '200':
+          description: Configuration updated
+
+  /admin/feedback:
+    get:
+      tags: [Admin]
+      summary: List feedback items (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Feedback list
+
+  /admin/feedback/{id}:
+    put:
+      tags: [Admin]
+      summary: Update feedback status or note (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [NEW, IN_PROGRESS, RESOLVED, CLOSED]
+                adminNote:
+                  type: string
+      responses:
+        '200':
+          description: Feedback updated
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Query audit log events (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: userEmail
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: entity
+          in: query
+          schema:
+            type: string
+        - name: path
+          in: query
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Audit log list
+
+  /admin/integrations/{integration}/test:
+    post:
+      tags: [Admin]
+      summary: Test integration connectivity (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: integration
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [payments, zendesk, chatwoot, cognito]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Integration test results
+
+  /admin/monitoring:
+    get:
+      tags: [Admin]
+      summary: Monitoring dashboard data (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: windowHours
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 168
+      responses:
+        '200':
+          description: Monitoring metrics and incidents
+
+  /admin/monitoring/incidents/resolve:
+    post:
+      tags: [Admin]
+      summary: Resolve client monitoring incidents (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incidentIds]
+              properties:
+                incidentIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                resolutionNote:
+                  type: string
+      responses:
+        '200':
+          description: Incident resolution summary

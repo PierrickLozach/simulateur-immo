@@ -1,0 +1,1217 @@
+service: base-saas-portal
+
+frameworkVersion: '3'
+useDotenv: true
+
+plugins:
+  - serverless-offline
+  - serverless-prune-plugin
+  - serverless-iam-roles-per-function
+
+package:
+  individually: true
+  patterns:
+    - '!node_modules/.prisma/client/libquery_engine-*'
+    - 'node_modules/.prisma/client/libquery_engine-rhel-*'
+    - '!node_modules/prisma/libquery_engine-*'
+    - '!node_modules/@prisma/engines/**'
+    - '!tests/**'
+    - '!coverage/**'
+    - '!.nyc_output/**'
+
+custom:
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'eu-central-1'}
+  awsAccountId: ${env:AWS_ACCOUNT_ID, aws:accountId}
+  
+  # Database
+  dbName: saas-portal-${self:custom.stage}
+  
+  # Cognito
+  cognitoUserPoolId: ${env:COGNITO_USER_POOL_ID, 'local-user-pool'}
+  cognitoClientId: ${env:COGNITO_CLIENT_ID, 'local-client-id'}
+  cognitoClientSecret: ${env:COGNITO_CLIENT_SECRET, ''}
+  cognitoDomain: ${env:COGNITO_DOMAIN, ''}
+  googleClientId: ${env:GOOGLE_CLIENT_ID, ''}
+  googleClientSecret: ${env:GOOGLE_CLIENT_SECRET, ''}
+  facebookAppId: ${env:FACEBOOK_APP_ID, ''}
+  facebookAppSecret: ${env:FACEBOOK_APP_SECRET, ''}
+  appleClientId: ${env:APPLE_CLIENT_ID, ''}
+  appleTeamId: ${env:APPLE_TEAM_ID, ''}
+  appleKeyId: ${env:APPLE_KEY_ID, ''}
+  applePrivateKey: ${env:APPLE_PRIVATE_KEY, ''}
+  githubClientId: ${env:GITHUB_CLIENT_ID, ''}
+  githubClientSecret: ${env:GITHUB_CLIENT_SECRET, ''}
+  
+  # S3
+  assetsBucket: saas-portal-assets-${self:custom.stage}
+  
+  # Prune old Lambda versions
+  prune:
+    automatic: true
+    number: 3
+  
+  # Serverless offline
+  serverless-offline:
+    httpPort: 3001
+    lambdaPort: 3002
+    reloadHandler: false
+    useChildProcesses: false
+    allowCache: true
+    noPrependStageInUrl: false
+
+  # CORS
+  corsOrigins:
+    dev: http://localhost:3000
+    staging: https://staging.yourdomain.com
+    production: https://app.yourdomain.com
+  frontendOrigin: ${env:CORS_ORIGIN, env:APP_URL, self:custom.corsOrigins.${self:custom.stage}, self:custom.corsOrigins.dev}
+  secondaryFrontendOrigin: ${env:CORS_ORIGIN_2, env:APP_URL, self:custom.frontendOrigin}
+  tertiaryFrontendOrigin: ${env:CORS_ORIGIN_3, self:custom.frontendOrigin}
+  corsAllowedHeaders:
+    - Content-Type
+    - Authorization
+    - Accept
+    - Accept-Language
+    - Origin
+    - X-Requested-With
+    - X-CSRF-Token
+    - X-Request-Id
+    - x-request-id
+    - x-amzn-requestid
+    - x-sync-device-id
+    - x-sync-mutation-id
+    - x-sync-base-version
+  monitoring:
+    api5xxThreshold: ${env:MONITORING_API_5XX_THRESHOLD, '5'}
+    api4xxThreshold: ${env:MONITORING_API_4XX_THRESHOLD, '80'}
+    apiLatencyP95Ms: ${env:MONITORING_API_P95_LATENCY_MS, '2500'}
+    alarmTopicArn: ${env:MONITORING_ALARM_TOPIC_ARN, ''}
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ${self:custom.region}
+  stage: ${self:custom.stage}
+  memorySize: 256
+  timeout: 29
+  architecture: arm64
+  logRetentionInDays: 30
+  tracing:
+    lambda: true
+    apiGateway: true
+  
+  environment:
+    NODE_ENV: ${self:custom.stage}
+    STAGE: ${self:custom.stage}
+    DATABASE_URL: ${env:DATABASE_URL}
+    REDIS_URL: ${env:REDIS_URL, ''}
+    COGNITO_USER_POOL_ID: ${self:custom.cognitoUserPoolId}
+    COGNITO_CLIENT_ID: ${self:custom.cognitoClientId}
+    COGNITO_CLIENT_SECRET: ${self:custom.cognitoClientSecret}
+    COGNITO_DOMAIN: ${self:custom.cognitoDomain}
+    COGNITO_BYPASS_OFFLINE: ${env:COGNITO_BYPASS_OFFLINE, ''}
+    ASSETS_BUCKET: ${self:custom.assetsBucket}
+    CORS_ORIGIN: ${self:custom.frontendOrigin}
+    CORS_ORIGINS: ${env:CORS_ORIGINS, ''}
+    PADDLE_API_KEY: ${env:PADDLE_API_KEY, ''}
+    PADDLE_WEBHOOK_SECRET: ${env:PADDLE_WEBHOOK_SECRET, ''}
+    STRIPE_SECRET_KEY: ${env:STRIPE_SECRET_KEY, ''}
+    STRIPE_WEBHOOK_SECRET: ${env:STRIPE_WEBHOOK_SECRET, ''}
+    PAYMENT_PROVIDER: ${env:PAYMENT_PROVIDER, 'paddle'}
+    APP_SECRET: ${env:APP_SECRET, 'base-saas-portal-local-dev-secret'}
+    GITHUB_CLIENT_ID: ${self:custom.githubClientId}
+    GITHUB_CLIENT_SECRET: ${self:custom.githubClientSecret}
+    ENABLE_API_DOCS: ${env:ENABLE_API_DOCS, 'false'}
+    ENABLE_DIRECT_SOCIAL_CALLBACK: ${env:ENABLE_DIRECT_SOCIAL_CALLBACK, 'false'}
+    REFRESH_TOKEN_COOKIE_NAME: ${env:REFRESH_TOKEN_COOKIE_NAME, 'refresh_token'}
+    REFRESH_TOKEN_COOKIE_PATH: ${env:REFRESH_TOKEN_COOKIE_PATH, ''}
+    COOKIE_DOMAIN: ${env:COOKIE_DOMAIN, ''}
+  
+  httpApi:
+    metrics: true
+    cors:
+      allowedOrigins:
+        - ${self:custom.frontendOrigin}
+        - ${self:custom.secondaryFrontendOrigin}
+        - ${self:custom.tertiaryFrontendOrigin}
+      allowedHeaders: ${self:custom.corsAllowedHeaders}
+      allowedMethods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - HEAD
+        - OPTIONS
+      exposedResponseHeaders:
+        - Retry-After
+        - X-RateLimit-Limit
+        - X-RateLimit-Remaining
+        - X-RateLimit-Reset
+      allowCredentials: true
+      maxAge: 86400
+    authorizers:
+      cognitoAuthorizer:
+        type: jwt
+        identitySource: $request.header.authorization
+        issuerUrl: https://cognito-idp.${self:custom.region}.amazonaws.com/${self:custom.cognitoUserPoolId}
+        audience:
+          - ${self:custom.cognitoClientId}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:DeleteObject
+          Resource:
+            - arn:aws:s3:::${self:custom.assetsBucket}/*
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource:
+            - arn:aws:ses:${self:custom.region}:${self:custom.awsAccountId}:identity/*
+        - Effect: Allow
+          Action:
+            - cognito-idp:AdminCreateUser
+            - cognito-idp:AdminDeleteUser
+            - cognito-idp:AdminGetUser
+            - cognito-idp:AdminUpdateUserAttributes
+            - cognito-idp:AdminSetUserMFAPreference
+            - cognito-idp:AdminDisableUser
+            - cognito-idp:AdminEnableUser
+            - cognito-idp:RevokeToken
+          Resource:
+            - arn:aws:cognito-idp:${self:custom.region}:${self:custom.awsAccountId}:userpool/${self:custom.cognitoUserPoolId}
+
+functions:
+  # ======================
+  # Health Check
+  # ======================
+  health:
+    handler: src/functions/health.handler
+    events:
+      - httpApi:
+          path: /api/v1/health
+          method: GET
+      - httpApi:
+          path: /api/v2/health
+          method: GET
+
+  publicGetConfig:
+    handler: src/functions/public/getConfig.handler
+    events:
+      - httpApi:
+          path: /api/v1/public/config
+          method: GET
+
+  docsGetPage:
+    handler: src/functions/docs/getDocs.handler
+    events:
+      - httpApi:
+          path: /api/v1/docs
+          method: GET
+
+  docsGetOpenApi:
+    handler: src/functions/docs/getOpenApi.handler
+    events:
+      - httpApi:
+          path: /api/v1/docs/openapi
+          method: GET
+
+  # ======================
+  # Auth Functions
+  # ======================
+  authRegister:
+    handler: src/functions/auth/register.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/register
+          method: POST
+
+  authLogin:
+    handler: src/functions/auth/login.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/login
+          method: POST
+
+  authRefreshToken:
+    handler: src/functions/auth/refreshToken.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/refresh
+          method: POST
+
+  authForgotPassword:
+    handler: src/functions/auth/forgotPassword.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/forgot-password
+          method: POST
+
+  authResetPassword:
+    handler: src/functions/auth/resetPassword.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/reset-password
+          method: POST
+
+  authConfirmEmail:
+    handler: src/functions/auth/confirmEmail.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/confirm-email
+          method: POST
+
+  authSetupMFA:
+    handler: src/functions/auth/setupMfa.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/mfa/setup
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  authVerifyMFA:
+    handler: src/functions/auth/verifyMfa.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/mfa/verify
+          method: POST
+
+  authLogout:
+    handler: src/functions/auth/logout.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/logout
+          method: POST
+
+  authSocialCallback:
+    handler: src/functions/auth/socialCallback.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/social/{provider}/callback
+          method: POST
+
+  authOAuthCallback:
+    handler: src/functions/auth/oauthCallback.handler
+    events:
+      - httpApi:
+          path: /api/v1/auth/oauth/callback
+          method: POST
+
+  # ======================
+  # User Functions
+  # ======================
+  usersGetProfile:
+    handler: src/functions/users/getProfile.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me
+          method: GET
+
+  usersGetSyncState:
+    handler: src/functions/users/getSyncState.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me/sync-state
+          method: GET
+
+  usersUpdateProfile:
+    handler: src/functions/users/updateProfile.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me
+          method: PUT
+
+  usersUpdatePreferences:
+    handler: src/functions/users/updatePreferences.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me/preferences
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  usersOnboarding:
+    handler: src/functions/users/onboarding.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me/onboarding
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  usersUploadAvatar:
+    handler: src/functions/users/uploadAvatar.handler
+    events:
+      - httpApi:
+          path: /api/v1/users/me/avatar
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Blog Functions
+  # ======================
+  blogListPosts:
+    handler: src/functions/blog/listPosts.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/posts
+          method: GET
+
+  blogGetPost:
+    handler: src/functions/blog/getPost.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/posts/{slug}
+          method: GET
+
+  blogCreatePost:
+    handler: src/functions/blog/createPost.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/posts
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  blogUpdatePost:
+    handler: src/functions/blog/updatePost.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/posts/{id}
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  blogDeletePost:
+    handler: src/functions/blog/deletePost.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/posts/{id}
+          method: DELETE
+          authorizer:
+            name: cognitoAuthorizer
+
+  blogUploadImage:
+    handler: src/functions/blog/uploadImage.handler
+    timeout: 29
+    events:
+      - httpApi:
+          path: /api/v1/blog/images
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  blogListCategories:
+    handler: src/functions/blog/listCategories.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/categories
+          method: GET
+
+  blogManageCategories:
+    handler: src/functions/blog/manageCategories.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/categories
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  blogListTags:
+    handler: src/functions/blog/listTags.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/tags
+          method: GET
+
+  blogManageTags:
+    handler: src/functions/blog/manageTags.handler
+    events:
+      - httpApi:
+          path: /api/v1/blog/tags
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Payment Functions
+  # ======================
+  paymentsCreateCheckout:
+    handler: src/functions/payments/createCheckout.handler
+    events:
+      - httpApi:
+          path: /api/v1/payments/checkout
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  paymentsWebhook:
+    handler: src/functions/payments/webhook.handler
+    events:
+      - httpApi:
+          path: /api/v1/payments/webhook/{provider}
+          method: POST
+
+  paymentsGetSubscription:
+    handler: src/functions/payments/getSubscription.handler
+    events:
+      - httpApi:
+          path: /api/v1/payments/subscription
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  paymentsCancelSubscription:
+    handler: src/functions/payments/cancelSubscription.handler
+    events:
+      - httpApi:
+          path: /api/v1/payments/subscription/cancel
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  paymentsGetInvoices:
+    handler: src/functions/payments/getInvoices.handler
+    events:
+      - httpApi:
+          path: /api/v1/payments/invoices
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Feature Flags Functions
+  # ======================
+  featuresListFeatures:
+    handler: src/functions/features/listFeatures.handler
+    events:
+      - httpApi:
+          path: /api/v1/features
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  featuresCheckAccess:
+    handler: src/functions/features/checkAccess.handler
+    events:
+      - httpApi:
+          path: /api/v1/features/{featureKey}/access
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  featuresStartTrial:
+    handler: src/functions/features/startTrial.handler
+    events:
+      - httpApi:
+          path: /api/v1/features/{featureKey}/trial
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Feedback Functions
+  # ======================
+  feedbackCreate:
+    handler: src/functions/feedback/create.handler
+    events:
+      - httpApi:
+          path: /api/v1/feedback
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  feedbackList:
+    handler: src/functions/feedback/list.handler
+    events:
+      - httpApi:
+          path: /api/v1/feedback
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Admin Functions
+  # ======================
+  adminGetDashboard:
+    handler: src/functions/admin/dashboard.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/dashboard
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminListUsers:
+    handler: src/functions/admin/listUsers.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/users
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminUpdateUser:
+    handler: src/functions/admin/updateUser.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/users/{id}
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminDeleteUser:
+    handler: src/functions/admin/deleteUser.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/users/{id}
+          method: DELETE
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminResetUserPassword:
+    handler: src/functions/admin/resetUserPassword.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/users/{id}/reset-password
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminListBlogPosts:
+    handler: src/functions/admin/listBlogPosts.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/blog/posts
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminManageFeatures:
+    handler: src/functions/admin/manageFeatures.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/features
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+      - httpApi:
+          path: /api/v1/admin/features
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+      - httpApi:
+          path: /api/v1/admin/features/{id}
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminGetConfig:
+    handler: src/functions/admin/getConfig.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/config
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminUpdateConfig:
+    handler: src/functions/admin/updateConfig.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/config
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminTestIntegration:
+    handler: src/functions/admin/testIntegration.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/integrations/{integration}/test
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminGetMrrStats:
+    handler: src/functions/admin/mrrStats.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/stats/mrr
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminMonitoringOverview:
+    handler: src/functions/admin/monitoringOverview.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/monitoring
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminResolveMonitoringIncidents:
+    handler: src/functions/admin/resolveMonitoringIncidents.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/monitoring/incidents/resolve
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminListFeedback:
+    handler: src/functions/admin/listFeedback.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/feedback
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  adminUpdateFeedback:
+    handler: src/functions/admin/updateFeedback.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/feedback/{id}
+          method: PUT
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # Audit Functions
+  # ======================
+  auditGetLogs:
+    handler: src/functions/audit/getLogs.handler
+    events:
+      - httpApi:
+          path: /api/v1/admin/audit-logs
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  auditTrack:
+    handler: src/functions/audit/track.handler
+    events:
+      - httpApi:
+          path: /api/v1/audit/track
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  # ======================
+  # GDPR Functions
+  # ======================
+  gdprExportData:
+    handler: src/functions/gdpr/exportData.handler
+    timeout: 29
+    memorySize: 512
+    events:
+      - httpApi:
+          path: /api/v1/gdpr/export
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  gdprDeleteData:
+    handler: src/functions/gdpr/deleteData.handler
+    events:
+      - httpApi:
+          path: /api/v1/gdpr/delete
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  gdprGetRequests:
+    handler: src/functions/gdpr/getRequests.handler
+    events:
+      - httpApi:
+          path: /api/v1/gdpr/requests
+          method: GET
+          authorizer:
+            name: cognitoAuthorizer
+
+  gdprManageConsent:
+    handler: src/functions/gdpr/manageConsent.handler
+    events:
+      - httpApi:
+          path: /api/v1/gdpr/consent
+          method: POST
+          authorizer:
+            name: cognitoAuthorizer
+
+  gdprProcessDeletions:
+    handler: src/functions/gdpr/processDeletions.handler
+    timeout: 29
+    memorySize: 512
+    events:
+      - schedule:
+          rate: cron(0 2 * * ? *)
+          enabled: true
+
+  # Simulations
+  simulationsList:
+    handler: src/functions/simulations/list.main
+    events:
+      - httpApi:
+          path: /api/v1/simulations
+          method: GET
+
+  simulationsCreate:
+    handler: src/functions/simulations/create.main
+    events:
+      - httpApi:
+          path: /api/v1/simulations
+          method: POST
+
+  simulationsUpdate:
+    handler: src/functions/simulations/update.main
+    events:
+      - httpApi:
+          path: /api/v1/simulations/{id}
+          method: PUT
+
+  simulationsDelete:
+    handler: src/functions/simulations/delete.main
+    events:
+      - httpApi:
+          path: /api/v1/simulations/{id}
+          method: DELETE
+
+  # ======================
+  # Visit Projects
+  # ======================
+  visitProjectsList:
+    handler: src/functions/visits/projects-list.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-projects
+          method: GET
+
+  visitProjectsCreate:
+    handler: src/functions/visits/projects-create.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-projects
+          method: POST
+
+  visitProjectsUpdate:
+    handler: src/functions/visits/projects-update.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-projects/{id}
+          method: PUT
+
+  visitProjectsDelete:
+    handler: src/functions/visits/projects-delete.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-projects/{id}
+          method: DELETE
+
+  # ======================
+  # Visits
+  # ======================
+  visitsList:
+    handler: src/functions/visits/list.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-projects/{projectId}/visits
+          method: GET
+
+  visitsCreate:
+    handler: src/functions/visits/create.main
+    events:
+      - httpApi:
+          path: /api/v1/visits
+          method: POST
+
+  visitsGet:
+    handler: src/functions/visits/get.main
+    events:
+      - httpApi:
+          path: /api/v1/visits/{id}
+          method: GET
+
+  visitsUpdate:
+    handler: src/functions/visits/update.main
+    events:
+      - httpApi:
+          path: /api/v1/visits/{id}
+          method: PUT
+
+  visitsDelete:
+    handler: src/functions/visits/delete.main
+    events:
+      - httpApi:
+          path: /api/v1/visits/{id}
+          method: DELETE
+
+  # ======================
+  # Visit Photos
+  # ======================
+  visitPhotoUpload:
+    handler: src/functions/visits/upload-photo.main
+    events:
+      - httpApi:
+          path: /api/v1/visits/{visitId}/photos
+          method: POST
+
+  visitPhotoGet:
+    handler: src/functions/visits/get-photo.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-photos/{photoId}
+          method: GET
+
+  visitPhotoDelete:
+    handler: src/functions/visits/delete-photo.main
+    events:
+      - httpApi:
+          path: /api/v1/visit-photos/{photoId}
+          method: DELETE
+
+resources:
+  Resources:
+    # S3 Bucket for assets
+    AssetsBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:custom.assetsBucket}
+        OwnershipControls:
+          Rules:
+            - ObjectOwnership: BucketOwnerEnforced
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders: ['*']
+              AllowedMethods: [GET, PUT, POST]
+              AllowedOrigins:
+                - ${self:custom.frontendOrigin}
+              MaxAge: 3600
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+        BucketEncryption:
+          ServerSideEncryptionConfiguration:
+            - ServerSideEncryptionByDefault:
+                SSEAlgorithm: AES256
+        LifecycleConfiguration:
+          Rules:
+            - Id: DeleteTempFiles
+              Prefix: temp/
+              Status: Enabled
+              ExpirationInDays: 1
+
+    AssetsBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref AssetsBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Sid: DenyInsecureTransport
+              Effect: Deny
+              Principal: '*'
+              Action: 's3:*'
+              Resource:
+                - !Sub arn:aws:s3:::${self:custom.assetsBucket}
+                - !Sub arn:aws:s3:::${self:custom.assetsBucket}/*
+              Condition:
+                Bool:
+                  aws:SecureTransport: 'false'
+
+    ApiGateway5xxAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: saas-portal-${self:custom.stage}-api-5xx
+        AlarmDescription: High API 5xx error volume detected for HTTP API.
+        Namespace: AWS/ApiGateway
+        MetricName: 5xx
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: ${self:custom.monitoring.api5xxThreshold}
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions:
+          Fn::If:
+            - HasMonitoringAlarmTopic
+            - - ${self:custom.monitoring.alarmTopicArn}
+            - Ref: AWS::NoValue
+        Dimensions:
+          - Name: ApiId
+            Value: !Ref HttpApi
+          - Name: Stage
+            Value: ${self:provider.stage}
+
+    ApiGateway4xxAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: saas-portal-${self:custom.stage}-api-4xx
+        AlarmDescription: Elevated API 4xx responses detected for HTTP API.
+        Namespace: AWS/ApiGateway
+        MetricName: 4xx
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: ${self:custom.monitoring.api4xxThreshold}
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions:
+          Fn::If:
+            - HasMonitoringAlarmTopic
+            - - ${self:custom.monitoring.alarmTopicArn}
+            - Ref: AWS::NoValue
+        Dimensions:
+          - Name: ApiId
+            Value: !Ref HttpApi
+          - Name: Stage
+            Value: ${self:provider.stage}
+
+    ApiGatewayP95LatencyAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: saas-portal-${self:custom.stage}-api-p95-latency
+        AlarmDescription: High p95 latency detected for HTTP API.
+        Namespace: AWS/ApiGateway
+        MetricName: Latency
+        ExtendedStatistic: p95
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: ${self:custom.monitoring.apiLatencyP95Ms}
+        ComparisonOperator: GreaterThanThreshold
+        TreatMissingData: notBreaching
+        AlarmActions:
+          Fn::If:
+            - HasMonitoringAlarmTopic
+            - - ${self:custom.monitoring.alarmTopicArn}
+            - Ref: AWS::NoValue
+        Dimensions:
+          - Name: ApiId
+            Value: !Ref HttpApi
+          - Name: Stage
+            Value: ${self:provider.stage}
+
+    # Cognito User Pool
+    CognitoUserPool:
+      Type: AWS::Cognito::UserPool
+      Condition: CreateCognitoResources
+      Properties:
+        UserPoolName: saas-portal-${self:custom.stage}
+        AutoVerifiedAttributes:
+          - email
+        UsernameAttributes:
+          - email
+        MfaConfiguration: OPTIONAL
+        EnabledMfas:
+          - SOFTWARE_TOKEN_MFA
+        Policies:
+          PasswordPolicy:
+            MinimumLength: 8
+            RequireLowercase: true
+            RequireNumbers: true
+            RequireSymbols: true
+            RequireUppercase: true
+        Schema:
+          - Name: email
+            AttributeDataType: String
+            Mutable: true
+            Required: true
+          - Name: given_name
+            AttributeDataType: String
+            Mutable: true
+          - Name: family_name
+            AttributeDataType: String
+            Mutable: true
+        AccountRecoverySetting:
+          RecoveryMechanisms:
+            - Name: verified_email
+              Priority: 1
+
+    CognitoUserPoolClient:
+      Type: AWS::Cognito::UserPoolClient
+      Condition: CreateCognitoResources
+      Properties:
+        ClientName: saas-portal-client-${self:custom.stage}
+        UserPoolId: !Ref CognitoUserPool
+        PreventUserExistenceErrors: ENABLED
+        ExplicitAuthFlows:
+          - ALLOW_USER_PASSWORD_AUTH
+          - ALLOW_REFRESH_TOKEN_AUTH
+          - ALLOW_USER_SRP_AUTH
+        GenerateSecret: false
+        AllowedOAuthFlowsUserPoolClient: true
+        SupportedIdentityProviders:
+          - COGNITO
+          - Fn::If:
+              - EnableGoogleIdP
+              - Google
+              - Ref: AWS::NoValue
+          - Fn::If:
+              - EnableFacebookIdP
+              - Facebook
+              - Ref: AWS::NoValue
+          - Fn::If:
+              - EnableAppleIdP
+              - SignInWithApple
+              - Ref: AWS::NoValue
+        AllowedOAuthFlows:
+          - code
+        AllowedOAuthScopes:
+          - email
+          - openid
+          - profile
+        AccessTokenValidity: 60
+        IdTokenValidity: 60
+        RefreshTokenValidity: 30
+        TokenValidityUnits:
+          AccessToken: minutes
+          IdToken: minutes
+          RefreshToken: days
+        CallbackURLs:
+          - ${self:custom.frontendOrigin}/auth/callback
+          - ${self:custom.frontendOrigin}/login
+        LogoutURLs:
+          - ${self:custom.frontendOrigin}/auth/logout
+          - ${self:custom.frontendOrigin}/
+
+    CognitoGoogleIdentityProvider:
+      Type: AWS::Cognito::UserPoolIdentityProvider
+      Condition: EnableGoogleIdP
+      Properties:
+        UserPoolId: !Ref CognitoUserPool
+        ProviderName: Google
+        ProviderType: Google
+        AttributeMapping:
+          email: email
+          given_name: given_name
+          family_name: family_name
+          username: sub
+        ProviderDetails:
+          client_id: ${self:custom.googleClientId}
+          client_secret: ${self:custom.googleClientSecret}
+          authorize_scopes: email openid profile
+
+    CognitoFacebookIdentityProvider:
+      Type: AWS::Cognito::UserPoolIdentityProvider
+      Condition: EnableFacebookIdP
+      Properties:
+        UserPoolId: !Ref CognitoUserPool
+        ProviderName: Facebook
+        ProviderType: Facebook
+        AttributeMapping:
+          email: email
+          given_name: first_name
+          family_name: last_name
+          username: id
+        ProviderDetails:
+          client_id: ${self:custom.facebookAppId}
+          client_secret: ${self:custom.facebookAppSecret}
+          authorize_scopes: email public_profile
+          api_version: v17.0
+
+    CognitoAppleIdentityProvider:
+      Type: AWS::Cognito::UserPoolIdentityProvider
+      Condition: EnableAppleIdP
+      Properties:
+        UserPoolId: !Ref CognitoUserPool
+        ProviderName: SignInWithApple
+        ProviderType: SignInWithApple
+        AttributeMapping:
+          email: email
+          username: sub
+        ProviderDetails:
+          client_id: ${self:custom.appleClientId}
+          team_id: ${self:custom.appleTeamId}
+          key_id: ${self:custom.appleKeyId}
+          private_key: ${self:custom.applePrivateKey}
+          authorize_scopes: email name
+
+    CognitoUserPoolDomain:
+      Type: AWS::Cognito::UserPoolDomain
+      Condition: CreateCognitoResources
+      Properties:
+        Domain: saas-portal-${self:custom.stage}
+        UserPoolId: !Ref CognitoUserPool
+
+  Conditions:
+    HasMonitoringAlarmTopic:
+      Fn::Not:
+        - Fn::Equals:
+            - ${self:custom.monitoring.alarmTopicArn}
+            - ''
+    CreateCognitoResources:
+      Fn::Equals:
+        - ${self:custom.cognitoUserPoolId}
+        - ''
+    EnableGoogleIdP:
+      Fn::And:
+        - Condition: CreateCognitoResources
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.googleClientId}
+                - ''
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.googleClientSecret}
+                - ''
+    EnableFacebookIdP:
+      Fn::And:
+        - Condition: CreateCognitoResources
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.facebookAppId}
+                - ''
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.facebookAppSecret}
+                - ''
+    EnableAppleIdP:
+      Fn::And:
+        - Condition: CreateCognitoResources
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.appleClientId}
+                - ''
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.appleTeamId}
+                - ''
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.appleKeyId}
+                - ''
+        - Fn::Not:
+            - Fn::Equals:
+                - ${self:custom.applePrivateKey}
+                - ''
+
+  Outputs:
+    ApiUrl:
+      Value:
+        Fn::Sub: https://${HttpApi}.execute-api.${self:custom.region}.amazonaws.com
+    UserPoolId:
+      Value:
+        Fn::If:
+          - CreateCognitoResources
+          - !Ref CognitoUserPool
+          - ${self:custom.cognitoUserPoolId}
+    UserPoolClientId:
+      Value:
+        Fn::If:
+          - CreateCognitoResources
+          - !Ref CognitoUserPoolClient
+          - ${self:custom.cognitoClientId}
+    AssetsBucketName:
+      Value: !Ref AssetsBucket

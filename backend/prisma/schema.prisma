@@ -1,0 +1,578 @@
+// ======================
+// Base SaaS Portal - Prisma Schema
+// ======================
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ======================
+// User & Authentication
+// ======================
+
+model User {
+  id                  String            @id @default(uuid())
+  cognitoId           String            @unique @map("cognito_id")
+  email               String            @unique
+  passwordHash        String?           @map("password_hash")
+  firstName           String?           @map("first_name")
+  lastName            String?           @map("last_name")
+  avatarUrl           String?           @map("avatar_url")
+  locale              String            @default("en")
+  themePreference     ThemePreference   @default(SYSTEM) @map("theme_preference")
+  adminWidgetLayouts  Json?             @map("admin_widget_layouts")
+  role                UserRole          @default(USER)
+  status              UserStatus        @default(ACTIVE)
+  emailVerified       Boolean           @default(false) @map("email_verified")
+  mfaEnabled          Boolean           @default(false) @map("mfa_enabled")
+  onboardingCompleted Boolean           @default(false) @map("onboarding_completed")
+  onboardingStep      Int               @default(0) @map("onboarding_step")
+  lastLoginAt         DateTime?         @map("last_login_at")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+  deletedAt           DateTime?         @map("deleted_at")
+
+  // Relations
+  subscription        Subscription?
+  socialLogins        SocialLogin[]
+  feedbacks           Feedback[]
+  blogPosts           BlogPost[]        @relation("author")
+  auditLogs           AuditLog[]
+  featureTrials       FeatureTrial[]
+  gdprRequests        GdprRequest[]
+  consents            UserConsent[]
+  oauthTokens         OAuthToken[]
+  syncState           UserSyncState?
+  syncMutations       SyncMutation[]
+  simulations         Simulation[]
+  visitProjects       VisitProject[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_DELETION
+  DELETED
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+model SocialLogin {
+  id         String         @id @default(uuid())
+  userId     String         @map("user_id")
+  provider   SocialProvider
+  providerId String         @map("provider_id")
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@map("social_logins")
+}
+
+enum SocialProvider {
+  GOOGLE
+  FACEBOOK
+  APPLE
+  GITHUB
+}
+
+model OAuthToken {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  clientId     String   @map("client_id")
+  accessToken  String   @map("access_token")
+  refreshToken String?  @map("refresh_token")
+  scope        String?
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("oauth_tokens")
+}
+
+// ======================
+// Subscriptions & Payments
+// ======================
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String             @unique @map("user_id")
+  tier                 SubscriptionTier   @default(FREE)
+  status               SubscriptionStatus @default(ACTIVE)
+  paymentProvider      PaymentProvider?   @map("payment_provider")
+  providerSubscriptionId String?          @map("provider_subscription_id")
+  providerCustomerId   String?            @map("provider_customer_id")
+  currentPeriodStart   DateTime?          @map("current_period_start")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
+  trialEndsAt          DateTime?          @map("trial_ends_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+  PAUSED
+  UNPAID
+}
+
+enum PaymentProvider {
+  PADDLE
+  STRIPE
+}
+
+model Payment {
+  id               String        @id @default(uuid())
+  subscriptionId   String        @map("subscription_id")
+  providerPaymentId String?      @map("provider_payment_id")
+  amount           Decimal       @db.Decimal(10, 2)
+  currency         String        @default("EUR")
+  status           PaymentStatus
+  taxAmount        Decimal?      @map("tax_amount") @db.Decimal(10, 2)
+  taxRate          Decimal?      @map("tax_rate") @db.Decimal(5, 4)
+  country          String?
+  receiptUrl       String?       @map("receipt_url")
+  createdAt        DateTime      @default(now()) @map("created_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([providerPaymentId])
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  PENDING
+  FAILED
+  REFUNDED
+}
+
+// ======================
+// Blog
+// ======================
+
+model BlogPost {
+  id            String         @id @default(uuid())
+  authorId      String         @map("author_id")
+  title         String
+  slug          String         @unique
+  excerpt       String?
+  content       String
+  featuredImage String?        @map("featured_image")
+  status        BlogPostStatus @default(DRAFT)
+  publishedAt   DateTime?      @map("published_at")
+  metaTitle     String?        @map("meta_title")
+  metaDescription String?      @map("meta_description")
+  locale        String         @default("en")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  author     User              @relation("author", fields: [authorId], references: [id])
+  categories BlogPostCategory[]
+  tags       BlogPostTag[]
+
+  @@map("blog_posts")
+}
+
+enum BlogPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model BlogCategory {
+  id          String             @id @default(uuid())
+  name        String
+  slug        String             @unique
+  description String?
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  posts BlogPostCategory[]
+
+  @@map("blog_categories")
+}
+
+model BlogPostCategory {
+  postId     String @map("post_id")
+  categoryId String @map("category_id")
+
+  post     BlogPost     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category BlogCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@map("blog_post_categories")
+}
+
+model BlogTag {
+  id   String @id @default(uuid())
+  name String @unique
+  slug String @unique
+
+  posts BlogPostTag[]
+
+  @@map("blog_tags")
+}
+
+model BlogPostTag {
+  postId String @map("post_id")
+  tagId  String @map("tag_id")
+
+  post BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  BlogTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("blog_post_tags")
+}
+
+// ======================
+// Feature Flags & Trials
+// ======================
+
+model Feature {
+  id               String         @id @default(uuid())
+  key              String         @unique
+  name             String
+  description      String?
+  enabled          Boolean        @default(false)
+  rolloutPercentage Int           @default(0) @map("rollout_percentage")
+  trialDurationDays Int           @default(14) @map("trial_duration_days")
+  requiredTier     SubscriptionTier @default(FREE) @map("required_tier")
+  metadata         Json?
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  trials FeatureTrial[]
+
+  @@map("features")
+}
+
+model FeatureTrial {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  featureId  String   @map("feature_id")
+  startedAt  DateTime @default(now()) @map("started_at")
+  expiresAt  DateTime @map("expires_at")
+  isActive   Boolean  @default(true) @map("is_active")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, featureId])
+  @@map("feature_trials")
+}
+
+// ======================
+// Feedback
+// ======================
+
+model Feedback {
+  id        String         @id @default(uuid())
+  userId    String         @map("user_id")
+  type      FeedbackType
+  subject   String
+  message   String
+  rating    Int?
+  status    FeedbackStatus @default(NEW)
+  adminNote String?        @map("admin_note")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("feedbacks")
+}
+
+enum FeedbackType {
+  BUG
+  FEATURE_REQUEST
+  GENERAL
+  COMPLAINT
+}
+
+enum FeedbackStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+// ======================
+// Audit Log
+// ======================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  entity     String
+  entityId   String?  @map("entity_id")
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  resolvedAt DateTime? @map("resolved_at")
+  resolvedBy String?  @map("resolved_by")
+  resolutionNote String? @map("resolution_note")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([action, resolvedAt, createdAt])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ======================
+// Offline Sync
+// ======================
+
+model UserSyncState {
+  userId         String   @id @map("user_id")
+  dataVersion    Int      @default(0) @map("data_version")
+  lastMutationAt DateTime? @map("last_mutation_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sync_states")
+}
+
+model SyncMutation {
+  id               String             @id @default(uuid())
+  userId           String             @map("user_id")
+  clientMutationId String             @map("client_mutation_id")
+  deviceId         String?            @map("device_id")
+  method           String
+  route            String
+  baseVersion      Int?               @map("base_version")
+  appliedVersion   Int?               @map("applied_version")
+  status           SyncMutationStatus @default(APPLIED)
+  payload          Json?
+  responseData     Json?              @map("response_data")
+  conflictData     Json?              @map("conflict_data")
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientMutationId])
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@map("sync_mutations")
+}
+
+enum SyncMutationStatus {
+  APPLIED
+  CONFLICT
+  DUPLICATE
+}
+
+// ======================
+// GDPR
+// ======================
+
+model GdprRequest {
+  id          String          @id @default(uuid())
+  userId      String          @map("user_id")
+  type        GdprRequestType
+  status      GdprRequestStatus @default(PENDING)
+  processedAt DateTime?       @map("processed_at")
+  dataUrl     String?         @map("data_url")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("gdpr_requests")
+}
+
+enum GdprRequestType {
+  DATA_EXPORT
+  DATA_DELETION
+  DATA_RECTIFICATION
+}
+
+enum GdprRequestStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model UserConsent {
+  id         String      @id @default(uuid())
+  userId     String      @map("user_id")
+  type       ConsentType
+  granted    Boolean
+  ipAddress  String?     @map("ip_address")
+  grantedAt  DateTime    @default(now()) @map("granted_at")
+  revokedAt  DateTime?   @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_consents")
+}
+
+enum ConsentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  MARKETING_EMAIL
+  ANALYTICS
+  COOKIES
+}
+
+// ======================
+// System Configuration
+// ======================
+
+model SystemConfig {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  category  String   @default("general")
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_configs")
+}
+
+// ======================
+// Rental Simulations
+// ======================
+
+model Simulation {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  data      Json     // Stores all simulation parameters
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("simulations")
+}
+
+// ======================
+// Property Visit Projects & Visits
+// ======================
+
+model VisitProject {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  name        String   // e.g. "Locatif saisonnier Bretagne"
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visits Visit[]
+
+  @@index([userId])
+  @@map("visit_projects")
+}
+
+model Visit {
+  id                  String   @id @default(uuid())
+  projectId           String   @map("project_id")
+  
+  // General info
+  address             String
+  visitDate           DateTime? @map("visit_date")
+  listingReference    String?  @map("listing_reference")
+  askingPrice         Decimal? @map("asking_price") @db.Decimal(12, 2)
+  charges             Decimal? @db.Decimal(10, 2)
+  contactName         String?  @map("contact_name")
+  contactPhone        String?  @map("contact_phone")
+  propertyType        String?  @map("property_type")
+  livingArea          Decimal? @map("living_area") @db.Decimal(8, 2)
+  potentialSleeps     Int?     @map("potential_sleeps")
+  
+  // Quick ratings (0-10)
+  ratingProfitability Int?     @map("rating_profitability")
+  ratingAppeal        Int?     @map("rating_appeal")
+  ratingWorkRisk      Int?     @map("rating_work_risk")
+  
+  // Checklist sections (JSON with items and notes)
+  section1Environment Json?    @map("section1_environment")     // 12 items
+  section2Structure   Json?    @map("section2_structure")       // 14 items
+  section3Comfort     Json?    @map("section3_comfort")         // 10 items
+  section4Heating     Json?    @map("section4_heating")         // 16 items
+  section5Electrical  Json?    @map("section5_electrical")      // 12 items
+  section6Kitchen     Json?    @map("section6_kitchen")         // 12 items
+  section7Works       Json?    @map("section7_works")           // 14 items
+  section8Questions   Json?    @map("section8_questions")       // 11 items
+  
+  // Verdict
+  verdictDecision     String?  @map("verdict_decision")
+  verdictOfferFrom    String?  @map("verdict_offer_from")
+  verdictWorksBudget  String?  @map("verdict_works_budget")
+  verdictBlockers     String?  @map("verdict_blockers")
+  verdictStrengths    String?  @map("verdict_strengths")
+  
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  project VisitProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  photos  VisitPhoto[]
+
+  @@index([projectId])
+  @@map("visits")
+}
+
+model VisitPhoto {
+  id          String   @id @default(uuid())
+  visitId     String   @map("visit_id")
+  filename    String
+  originalName String  @map("original_name")
+  mimeType    String   @map("mime_type")
+  size        Int
+  path        String   // Local path or S3 key
+  caption     String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+  @@map("visit_photos")
+}

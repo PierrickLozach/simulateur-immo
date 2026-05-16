@@ -1,0 +1,941 @@
+{
+  "common": {
+    "appName": "Base SaaS Portal",
+    "loading": "جاري التحميل...",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "create": "إنشاء",
+    "submit": "إرسال",
+    "back": "رجوع",
+    "next": "التالي",
+    "previous": "السابق",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "search": "بحث",
+    "filter": "تصفية",
+    "noResults": "لا توجد نتائج",
+    "error": "حدث خطأ",
+    "success": "نجاح",
+    "required": "مطلوب",
+    "optional": "اختياري",
+    "yes": "نعم",
+    "no": "لا",
+    "or": "أو",
+    "and": "و"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "features": "الميزات",
+    "ux": "تجربة المستخدم",
+    "analytics": "التحليلات",
+    "email": "البريد",
+    "design": "التصميم",
+    "proof": "الإثبات",
+    "pricing": "الأسعار",
+    "newFeature": "ميزة جديدة",
+    "simulateur": "المحاكي",
+    "blog": "المدونة",
+    "docs": "وثائق API",
+    "feedback": "التعليقات",
+    "about": "حول",
+    "contact": "اتصل بنا",
+    "login": "تسجيل الدخول",
+    "signup": "إنشاء حساب",
+    "dashboard": "لوحة التحكم",
+    "settings": "الإعدادات",
+    "profile": "الملف الشخصي",
+    "searchPlaceholder": "ابحث عن الميزات والصفحات والأدوات...",
+    "searchNoResults": "لا توجد نتائج مطابقة.",
+    "searchLoadingFeatures": "جاري تحميل الميزات...",
+    "searchCategoryFeatures": "الميزات",
+    "searchCategoryWebsite": "الموقع",
+    "searchCategoryAdmin": "الإدارة",
+    "restartQuickTour": "إعادة الجولة السريعة",
+    "openAdminPortal": "فتح بوابة الإدارة",
+    "logout": "تسجيل الخروج",
+    "admin": "الإدارة"
+  },
+  "landing": {
+    "hero": {
+      "title": "أطلق منتجك SaaS بدون إعادة بناء الأساسيات",
+      "subtitle": "المصادقة والفوترة والإدارة والوثائق في قالب جاهز للإنتاج.",
+      "cta": "ابدأ مجاناً",
+      "secondary": "عرض الأسعار"
+    },
+    "features": {
+      "title": "البنية التحتية الأساسية لـ SaaS جاهزة للإطلاق",
+      "subtitle": "المصادقة والفوترة وAPI والامتثال بدون إعادة بناء الأساس.",
+      "auth": {
+        "title": "المصادقة",
+        "description": "تسجيل دخول آمن، MFA، والتحكم في الوصول."
+      },
+      "payments": {
+        "title": "معالجة الدفع",
+        "description": "فوترة Stripe أو Paddle مع الضرائب."
+      },
+      "i18n": {
+        "title": "متعدد اللغات",
+        "description": "دعم الإنجليزية والفرنسية والعربية."
+      },
+      "security": {
+        "title": "أمان المؤسسات",
+        "description": "سجلات جاهزة لـ GDPR، تشفير، وضوابط الوصول."
+      },
+      "api": {
+        "title": "REST API",
+        "description": "API موثقة مع المصادقة وحدود الاستخدام."
+      },
+      "scalable": {
+        "title": "بنية قابلة للتوسع",
+        "description": "بنية serverless تنمو مع الطلب."
+      }
+    },
+    "pricing": {
+      "title": "أسعار بسيطة للفرق المتحركة",
+      "subtitle": "ابدأ مجاناً، قم بالترقية عند الحاجة.",
+      "monthly": "شهري",
+      "yearly": "سنوي",
+      "savePercent": "وفر {{percent}}%",
+      "free": {
+        "name": "مجاني",
+        "price": "0€",
+        "description": "للإطلاق الأول",
+        "cta": "ابدأ مجاناً",
+        "features": [
+          "حتى 100 سجل",
+          "تحليلات أساسية",
+          "دعم المجتمع",
+          "مستخدم واحد"
+        ]
+      },
+      "pro": {
+        "name": "احترافي",
+        "priceMonthly": "29€",
+        "priceYearly": "290€",
+        "period": "/شهر",
+        "description": "للمنتجات النامية",
+        "cta": "جرب الاحترافي",
+        "popular": "الأكثر شعبية",
+        "features": [
+          "سجلات غير محدودة",
+          "تحليلات متقدمة",
+          "دعم ذو أولوية",
+          "حتى 10 مستخدمين",
+          "وصول API",
+          "تكاملات مخصصة"
+        ]
+      },
+      "enterprise": {
+        "name": "المؤسسات",
+        "priceMonthly": "99€",
+        "priceYearly": "990€",
+        "period": "/شهر",
+        "description": "للفرق الكبيرة",
+        "cta": "اتصل بالمبيعات",
+        "features": [
+          "كل شيء في الاحترافي",
+          "مستخدمون غير محدودين",
+          "علامة تجارية مخصصة",
+          "دعم مخصص",
+          "ضمان SLA",
+          "SSO و SAML",
+          "أمان متقدم"
+        ]
+      }
+    },
+    "testimonials": {
+      "title": "محبوب من المطورين",
+      "subtitle": "اكتشف ما يقوله مستخدمونا."
+    },
+    "cta": {
+      "title": "ابدأ بالأساسيات",
+      "subtitle": "أطلق أسرع مع قاعدة يحافظ عليها فريقك.",
+      "button": "إنشاء حساب مجاني"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "مرحباً",
+      "subtitle": "سجل الدخول إلى حسابك",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "submit": "تسجيل الدخول",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "noAccount": "ليس لديك حساب؟",
+      "signUp": "إنشاء حساب",
+      "socialLogin": "أو تابع مع",
+      "mfaRequired": "مطلوب التحقق MFA",
+      "mfaCode": "أدخل الرمز المكون من 6 أرقام",
+      "invalidCredentials": "بريد إلكتروني أو كلمة مرور غير صالحة"
+    },
+    "register": {
+      "title": "إنشاء حسابك",
+      "subtitle": "ابدأ تجربتك المجانية اليوم",
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "confirmPassword": "تأكيد كلمة المرور",
+      "acceptTerms": "أوافق على",
+      "termsOfService": "شروط الخدمة",
+      "privacyPolicy": "سياسة الخصوصية",
+      "submit": "إنشاء حساب",
+      "hasAccount": "لديك حساب بالفعل؟",
+      "signIn": "تسجيل الدخول",
+      "passwordRequirements": "8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز"
+    },
+    "forgotPassword": {
+      "title": "إعادة تعيين كلمة المرور",
+      "subtitle": "سنرسل لك رمز إعادة التعيين",
+      "email": "البريد الإلكتروني",
+      "submit": "إرسال الرمز",
+      "backToLogin": "العودة لتسجيل الدخول",
+      "codeSent": "إذا كان الحساب موجوداً، تم إرسال رمز إعادة التعيين."
+    },
+    "resetPassword": {
+      "title": "كلمة مرور جديدة",
+      "code": "رمز التحقق",
+      "newPassword": "كلمة المرور الجديدة",
+      "confirmPassword": "تأكيد كلمة المرور الجديدة",
+      "submit": "إعادة تعيين كلمة المرور"
+    }
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "welcome": "مرحباً، {{name}}!",
+    "overview": "نظرة عامة",
+    "features": "الميزات",
+    "recentActivity": "النشاط الأخير"
+  },
+  "profile": {
+    "title": "إعدادات الملف الشخصي",
+    "personalInfo": "المعلومات الشخصية",
+    "preferences": "التفضيلات",
+    "security": "الأمان",
+    "theme": {
+      "title": "المظهر",
+      "light": "فاتح",
+      "dark": "داكن",
+      "system": "النظام"
+    },
+    "language": {
+      "title": "اللغة",
+      "en": "الإنجليزية",
+      "fr": "الفرنسية",
+      "ar": "العربية"
+    },
+    "mfa": {
+      "title": "المصادقة الثنائية",
+      "enable": "تفعيل MFA",
+      "disable": "تعطيل MFA",
+      "enabled": "MFA مفعل",
+      "disabled": "MFA غير مفعل"
+    },
+    "savedSuccessfully": "تم حفظ الملف الشخصي بنجاح"
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "مرحباً في {{appName}}!",
+      "subtitle": "لنقم بإعداد حسابك في خطوات قليلة."
+    },
+    "profile": {
+      "title": "أكمل ملفك الشخصي",
+      "subtitle": "أخبرنا قليلاً عن نفسك."
+    },
+    "preferences": {
+      "title": "حدد تفضيلاتك",
+      "subtitle": "خصص تجربتك."
+    },
+    "tour": {
+      "title": "جولة سريعة",
+      "subtitle": "تعلم أساسيات منصتنا."
+    },
+    "skip": "تخطي الآن",
+    "finish": "هيا بنا!"
+  },
+  "onboardingTour": {
+    "progress": "الخطوة {{current}} من {{total}}",
+    "skip": "تخطي الجولة",
+    "finish": "إنهاء الجولة",
+    "steps": {
+      "brand": {
+        "title": "التنقل الرئيسي",
+        "content": "استخدم الشريط العلوي للوصول السريع إلى أقسام المنتج المهمة."
+      },
+      "welcome": {
+        "title": "مركز التحكم الخاص بك",
+        "content": "تلخص لوحة التحكم هذه حالة حسابك وتوفر الوصول إلى الوظائف الأساسية."
+      },
+      "quickActions": {
+        "title": "إجراءات سريعة",
+        "content": "استخدم هذه الاختصارات للمهام الشائعة مثل إرسال التعليقات أو فتح الإدارة."
+      },
+      "admin": {
+        "title": "بوابة الإدارة",
+        "content": "افتح قائمة الملف الشخصي للوصول إلى بوابة الإدارة وإدارة المستخدمين والفوترة والمنصة."
+      },
+      "overview": {
+        "title": "نظرة عامة مباشرة",
+        "content": "تتبع خطتك، الميزات النشطة، التجارب الجارية، والعناصر المقفلة."
+      },
+      "features": {
+        "title": "الوصول للميزات",
+        "content": "تعرض كل بطاقة التوفر وتسمح ببدء تجربة أو ترقية."
+      },
+      "theme": {
+        "title": "المظهر",
+        "content": "بدّل بين الوضع الفاتح والداكن في أي وقت."
+      }
+    }
+  },
+  "feedback": {
+    "title": "إرسال تعليق",
+    "type": "نوع التعليق",
+    "types": {
+      "BUG": "تقرير خطأ",
+      "FEATURE_REQUEST": "طلب ميزة",
+      "GENERAL": "تعليق عام",
+      "COMPLAINT": "شكوى"
+    },
+    "subject": "الموضوع",
+    "message": "رسالتك",
+    "rating": "كيف تقيّم تجربتك؟",
+    "submit": "إرسال",
+    "thankYou": "شكراً لتعليقك!",
+    "history": "سجل تعليقاتك"
+  },
+  "payment": {
+    "title": "الاشتراك",
+    "currentPlan": "الخطة الحالية",
+    "changePlan": "تغيير الخطة",
+    "cancelSubscription": "إلغاء الاشتراك",
+    "invoices": "الفواتير",
+    "paymentMethod": "طريقة الدفع",
+    "billingHistory": "سجل الفوترة"
+  },
+  "gdpr": {
+    "title": "حماية البيانات",
+    "exportData": "تصدير بياناتي",
+    "exportDescription": "حمّل نسخة من جميع بياناتك الشخصية.",
+    "deleteAccount": "حذف حسابي",
+    "deleteDescription": "احذف حسابك وجميع البيانات المرتبطة نهائياً.",
+    "deleteWarning": "هذا الإجراء لا رجعة فيه. سيتم حذف بياناتك خلال 30 يوماً.",
+    "consentManagement": "إدارة الموافقة",
+    "cookieConsent": "موافقة ملفات تعريف الارتباط",
+    "marketingConsent": "الاتصالات التسويقية",
+    "analyticsConsent": "التحليلات"
+  },
+  "blog": {
+    "title": "المدونة",
+    "readMore": "اقرأ المزيد",
+    "publishedOn": "نُشر في {{date}}",
+    "by": "بواسطة {{author}}",
+    "categories": "التصنيفات",
+    "tags": "الوسوم",
+    "search": "ابحث في المقالات...",
+    "noPosts": "لا توجد مقالات."
+  },
+  "admin": {
+    "title": "لوحة الإدارة",
+    "dashboard": "لوحة التحكم",
+    "status": "الحالة",
+    "general": "عام",
+    "users": "المستخدمون",
+    "features": "أعلام الميزات",
+    "blog": "إدارة المدونة",
+    "feedback": "التعليقات",
+    "config": "الإعدادات",
+    "auditLogs": "سجلات التدقيق",
+    "monitoring": "المراقبة",
+    "mrrStats": "إحصائيات الإيرادات",
+    "settingsHub": "مركز الإعدادات",
+    "payments": "المدفوعات",
+    "supportChat": "دردشة الدعم",
+    "cognito": "Cognito و MFA",
+    "paymentsSetup": "المدفوعات",
+    "chatwootSetup": "Chatwoot",
+    "zendeskSetup": "Zendesk",
+    "cognitoSetup": "Cognito و MFA",
+    "platformSettings": "عام",
+    "environmentGuide": "دليل البيئة والأسرار",
+    "offlinePage": "صفحة عدم الاتصال",
+    "landingEditor": "محرر صفحة الهبوط"
+  },
+  "footer": {
+    "privacyPolicy": "سياسة الخصوصية",
+    "termsOfUse": "شروط الاستخدام",
+    "cookiePolicy": "سياسة ملفات تعريف الارتباط",
+    "contact": "اتصل بنا",
+    "about": "حول",
+    "blog": "المدونة",
+    "copyright": "© {{year}} {{appName}}. جميع الحقوق محفوظة.",
+    "gdpr": "GDPR",
+    "accessibility": "إمكانية الوصول"
+  },
+  "errors": {
+    "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "network": "خطأ في الشبكة. تحقق من اتصالك.",
+    "unauthorized": "يرجى تسجيل الدخول للمتابعة.",
+    "forbidden": "ليس لديك إذن للوصول إلى هذا.",
+    "notFound": "الصفحة غير موجودة.",
+    "validation": "يرجى التحقق من مدخلاتك والمحاولة مرة أخرى."
+  },
+  "accessibility": {
+    "skipToContent": "انتقل إلى المحتوى الرئيسي",
+    "toggleTheme": "تبديل الوضع الداكن",
+    "openMenu": "فتح قائمة التنقل",
+    "closeMenu": "إغلاق قائمة التنقل",
+    "languageSelector": "اختيار اللغة"
+  },
+  "simulateur": {
+    "meta": {
+      "title": "حاسبة العائد الإيجاري | محاكي عوائد العقارات",
+      "description": "احسب العائد الإجمالي والصافي وصافي الصافي لاستثمارك الإيجاري. محاكي كامل مع التدفق النقدي والضرائب والتمويل."
+    },
+    "title": "حاسبة العائد الإيجاري",
+    "subtitle": "احسب ربحية استثمارك العقاري بنقرات قليلة. العائد الإجمالي والصافي والتدفق النقدي والضرائب.",
+    "sections": {
+      "acquisition": "الاستحواذ",
+      "income": "الدخل",
+      "charges": "المصاريف",
+      "financing": "التمويل",
+      "coInvestment": "الاستثمار المشترك",
+      "taxRegime": "النظام الضريبي",
+      "resale": "إعادة البيع",
+      "stressTest": "اختبار الضغط",
+      "visitsDocs": "الزيارات والمستندات",
+      "projectInfo": "معلومات المشروع",
+      "rentalMode": "نوع الإيجار",
+      "optionalCharges": "الرسوم الاختيارية",
+      "depreciation": "الاستهلاك",
+      "investorBreakdown": "توزيع المستثمرين",
+      "subsidiesAndAids": "الإعانات والمساعدات",
+      "commonCharges": "الرسوم المشتركة",
+      "financingFees": "رسوم التمويل",
+      "seasonalSpecificFees": "رسوم الإيجار الموسمي",
+      "deductibleDepreciation": "الإهلاك القابل للخصم"
+    },
+    "fields": {
+      "prixAchat": "سعر الشراء",
+      "fraisNotaire": "رسوم كاتب العدل",
+      "travaux": "تكاليف التجديد",
+      "loyerMensuel": "الإيجار الشهري",
+      "chargesCopro": "رسوم الملكية المشتركة",
+      "taxeFonciere": "الضريبة العقارية",
+      "assurancePNO": "تأمين المالك",
+      "gestionLocative": "إدارة العقار",
+      "vacanceLocative": "معدل الشغور",
+      "apportPersonnel": "الدفعة المقدمة",
+      "montantEmprunt": "مبلغ القرض",
+      "tauxInteret": "سعر الفائدة",
+      "dureeEmprunt": "مدة القرض",
+      "locationType": "نوع الإيجار",
+      "taxRegime": "النظام الضريبي"
+    },
+    "helpers": {
+      "fraisNotaire": "~7.5% قديم، ~2.5% جديد"
+    },
+    "units": {
+      "years": "سنوات",
+      "months": "أشهر",
+      "perMonth": "/شهر",
+      "perYear": "/سنة",
+      "sqm": "م²",
+      "euroPerSqm": "€/م²",
+      "percent": "%"
+    },
+    "regimes": {
+      "locationNue": "غير مفروش",
+      "lmnp": "مفروش (LMNP)",
+      "microFoncier": "Micro-foncier",
+      "reelFoncier": "النظام الحقيقي",
+      "microBic": "Micro-BIC",
+      "reelBic": "نظام BIC الحقيقي",
+      "abatement": "خصم"
+    },
+    "results": {
+      "title": "النتائج",
+      "yields": "العوائد",
+      "rendementBrut": "العائد الإجمالي",
+      "rendementNet": "العائد الصافي",
+      "rendementNetNet": "العائد الصافي الصافي",
+      "afterTax": "بعد الضرائب",
+      "cashflow": "التدفق النقدي",
+      "cashFlowMensuel": "التدفق النقدي الشهري",
+      "mensualiteCredit": "قسط القرض",
+      "effortEpargne": "التوفير الشهري المطلوب",
+      "perMonth": "شهرياً",
+      "summary": "ملخص",
+      "investissementTotal": "إجمالي الاستثمار",
+      "loyerAnnuel": "الإيجار السنوي الصافي",
+      "afterVacancy": "بعد الشغور",
+      "chargesAnnuelles": "المصاريف السنوية",
+      "impotEstime": "الضريبة المقدرة",
+      "taxNote": "30% MTR + 17.2% SS",
+      "depreciation": "الإهلاك",
+      "bicDeficit": "🎉 عجز BIC",
+      "tri": "🎯 معدل العائد الداخلي",
+      "van": "💰 صافي القيمة الحالية (3%)",
+      "optimalDuration": "⏱️ المدة المثلى",
+      "cumulativeCashflow": "التدفق النقدي التراكمي",
+      "grossCapitalGain": "الربح الرأسمالي الإجمالي",
+      "netCapitalGain": "الربح الرأسمالي الصافي",
+      "totalGain": "إجمالي الربح",
+      "resalePrice": "سعر إعادة البيع"
+    },
+    "tooltips": {
+      "notaryFees": "~7.5% للعقارات القديمة، ~2.5% للجديدة. يشمل رسوم النقل وأتعاب كاتب العدل والتكاليف المتنوعة.",
+      "renovation": "إجمالي تكلفة أعمال التجديد أو التحسين. مشمول في إجمالي الاستثمار وقابل للخصم في النظام الحقيقي.",
+      "agencyFees": "رسوم وكالة العقارات عند الشراء. غالباً ما تكون مشمولة في السعر.",
+      "subsidies": "منح التجديد: MaPrimeRénov' (حتى 20,000€)، المنح المحلية... تُخصم من مبلغ القرض.",
+      "ecoPTZ": "قرض بدون فائدة لأعمال التجديد الطاقوي. حتى 50,000€ على 20 سنة.",
+      "vacancyRate": "نسبة الوقت الذي يبقى فيه العقار شاغراً. المتوسط: 5-10% للإيجار الطويل، 20-30% للموسمي.",
+      "platformCommission": "العمولة التي تتقاضاها منصة الحجز. Airbnb: ~15%. Booking: 15-18%.",
+      "coOwnershipFees": "رسوم الملكية المشتركة الشهرية. 0€ للمنازل المنفصلة.",
+      "propertyTax": "الضريبة العقارية السنوية. تختلف حسب البلدية.",
+      "landlordInsurance": "تأمين المالك غير المقيم. إلزامي في الملكية المشتركة. ~100-200€/سنة.",
+      "propertyManagement": "نسبة الإيجار لتفويض الإدارة. الوكالة: 6-10%. 0% إذا كانت الإدارة ذاتية.",
+      "rentGuaranteeInsurance": "ضمان الإيجارات غير المدفوعة. ~2.5-4% من الإيجار السنوي.",
+      "maintenanceProvision": "مخصصات سنوية للصيانة والإصلاحات. يُنصح بـ: 3-5% من الإيجارات.",
+      "accountant": "أتعاب المحاسب للإقرار الضريبي. ~300-600€/سنة.",
+      "cfe": "ضريبة الأعمال العقارية. تختلف حسب البلدية: 100-500€/سنة. معفاة السنة الأولى.",
+      "borrowerInsurance": "تأمين الوفاة والعجز الإلزامي. البنك: 0.3-0.5%. التفويض الخارجي: 0.1-0.2%.",
+      "guaranteeFees": "رسوم ضمان القرض. الكفالة: ~1% قابلة للاسترداد جزئياً. الرهن: ~1.5% غير قابلة للاسترداد.",
+      "loanDuration": "مدة القرض بالسنوات. أطول = دفعات أقل لكن تكلفة إجمالية أعلى. المعيار: 20-25 سنة.",
+      "grossYield": "الإيجار السنوي / سعر الشراء × 100. مؤشر بسيط لا يأخذ المصاريف في الاعتبار.",
+      "netYield": "(الإيجارات - المصاريف) / إجمالي الاستثمار × 100. أكثر واقعية.",
+      "netNetYield": "العائد بعد الضرائب والمساهمات الاجتماعية. العائد الحقيقي في جيبك.",
+      "cashFlow": "الفرق بين دخل الإيجار وجميع المصاريف. إيجابي = العقار يمول نفسه.",
+      "effortEpargne": "المبلغ الذي تدفعه من جيبك شهرياً إذا كان التدفق النقدي سلبياً.",
+      "purchasePrice": "سعر شراء العقار بدون الرسوم. هذا هو السعر المعروض في الإعلان أو المتفاوض عليه.",
+      "surface": "المساحة السكنية بالمتر المربع. تستخدم لحساب السعر لكل متر مربع ومقارنته بالسوق المحلي.",
+      "notaryFeesLong": "رسوم كاتب العدل. قديم: ~7-8%. جديد: ~2-3%. محسوبة كنسبة من سعر الشراء.",
+      "agencyFeesLong": "رسوم وكالة العقارات عند الشراء. عادة 3-5% من السعر.",
+      "subsidiesLong": "منح التجديد: حتى 20,000€، المنح المحلية... تُخصم من مبلغ القرض.",
+      "ecoPTZLong": "قرض بدون فائدة للتجديد الطاقوي. حتى 50,000€ على 20 سنة.",
+      "monthlyRentLong": "الإيجار الشهري بدون الرسوم. تحقق من إيجارات السوق المحلي.",
+      "monthlyRentFurnishedLong": "الإيجار الشهري للمفروش. عادة أعلى بـ 10-20% من غير المفروش.",
+      "tenantTurnoverLong": "عدد تغييرات المستأجرين سنوياً. 1 = تجديد سنوي، 0.5 = كل سنتين.",
+      "refurbishmentCostLong": "تكلفة التجديد عند كل تغيير (تنظيف، إصلاحات، استبدال البياضات).",
+      "numberOfRoomsLong": "عدد الغرف المؤجرة فردياً. الحد الأدنى 2 للسكن المشترك.",
+      "rentPerRoomLong": "الإيجار الشهري لكل غرفة.",
+      "turnoverPerRoomLong": "متوسط التغييرات لكل غرفة سنوياً.",
+      "refurbishmentPerRoomLong": "تكلفة التجديد لكل غرفة عند كل مغادرة.",
+      "annualGrossRentLong": "إجمالي الإيجار السنوي قبل رسوم المنصة والتنظيف.",
+      "cleaningAnnualLong": "إجمالي تكلفة التنظيف السنوية.",
+      "linenConsumablesLong": "البياضات والمناشف ومنتجات التنظيف... 200-500€/سنة.",
+      "touristTaxLong": "للمعلومات فقط. غير مشمولة في الحساب لأنها قابلة للاسترداد من الضيف.",
+      "coOwnershipFeesLong": "رسوم الملكية المشتركة الشهرية. 0€ للمنازل المنفصلة.",
+      "propertyTaxLong": "الضريبة العقارية السنوية. تختلف حسب البلدية والمساحة.",
+      "landlordInsuranceLong": "تأمين المالك غير المقيم. ~100-200€/سنة.",
+      "maintenanceProvisionLong": "مخصصات للصيانة والإصلاحات. يُنصح بـ 1-2% من قيمة العقار سنوياً.",
+      "accountantLong": "أتعاب المحاسب للإقرار الضريبي. ~300-600€/سنة.",
+      "cfeLong": "ضريبة الأعمال العقارية. تختلف: 100-500€/سنة. معفاة السنة الأولى.",
+      "downPaymentLong": "المبلغ من مدخراتك. عادة 10-20% من المشروع.",
+      "interestRateLong": "سعر فائدة القرض السنوي. الأسعار الحالية: ~3.5-4.5% على 20 سنة.",
+      "loanDurationLong": "مدة القرض بالسنوات. أطول = دفعات أقل لكن تكلفة إجمالية أعلى.",
+      "applicationFeesLong": "رسوم البنك لمعالجة طلب القرض. ~500-1500€.",
+      "guaranteeFeesLong": "الضمان المطلوب من البنك. الرهن: ~1.5%. الكفالة: ~1%.",
+      "brokerFeesLong": "رسوم الوسيط. عادة 1% من القرض أو ~1500-3000€.",
+      "borrowerInsuranceLong": "تأمين الوفاة والعجز الإلزامي. البنك: 0.3-0.5%. خارجي: 0.1-0.2%.",
+      "resalePriceLong": "السعر المقدر للبيع المستقبلي. راعِ التضخم العقاري (~2%/سنة).",
+      "resaleYearLong": "فترة الاحتفاظ المخطط لها قبل البيع.",
+      "resaleFeesLong": "عمولة الوكالة عند إعادة البيع. عادة 4-6%. 0% للبيع الخاص."
+    },
+    "disclaimer": "يوفر هذا المحاكي تقديرات إرشادية. حسابات الضرائب مبسطة (30% MTR). استشر مستشاراً ضريبياً للتحليل الشخصي.",
+    "tabs": {
+      "acquisition": "الاستحواذ",
+      "revenus": "الدخل",
+      "financement": "التمويل",
+      "coinvestissement": "الاستثمار المشترك",
+      "fiscalite": "النظام الضريبي",
+      "revente": "إعادة البيع",
+      "stressTest": "📉 اختبار الضغط",
+      "visitesDocs": "📋 الزيارات والمستندات"
+    },
+    "labels": {
+      "projectName": "اسم المشروع",
+      "projectNameRequired": "اسم المشروع *",
+      "address": "العنوان",
+      "addressOptional": "العنوان (اختياري)",
+      "surface": "المساحة",
+      "announcementUrl": "رابط الإعلان",
+      "purchasePrice": "سعر الشراء",
+      "notaryFees": "رسوم كاتب العدل",
+      "renovation": "التجديد",
+      "agencyFees": "رسوم الوكالة",
+      "subsidies": "الإعانات",
+      "ecoPTZ": "قرض بيئي بدون فائدة",
+      "unfurnishedRental": "إيجار غير مفروش",
+      "furnishedLongTerm": "مفروش طويل الأجل",
+      "colocation": "سكن مشترك",
+      "seasonal": "موسمي / Airbnb",
+      "monthlyRent": "الإيجار الشهري",
+      "monthlyRentFurnished": "الإيجار الشهري للمفروش",
+      "tenantTurnover": "تغيير المستأجرين/سنة",
+      "refurbishmentCost": "تكلفة التجديد",
+      "numberOfRooms": "عدد الغرف",
+      "rentPerRoom": "الإيجار لكل غرفة",
+      "turnoverPerRoom": "التغيير/سنة (لكل غرفة)",
+      "refurbishmentPerRoom": "تكلفة التجديد/غرفة",
+      "annualGrossRent": "الدخل الإيجاري السنوي (إجمالي)",
+      "cleaningAnnual": "التنظيف (سنوي)",
+      "linenConsumables": "البياضات والمستهلكات",
+      "touristTax": "الضريبة السياحية",
+      "vacancyRate": "معدل الشغور",
+      "platformCommission": "عمولة المنصة",
+      "concierge": "خدمة الكونسيرج",
+      "coOwnershipFees": "رسوم الملكية المشتركة",
+      "propertyTax": "الضريبة العقارية",
+      "landlordInsurance": "تأمين المالك",
+      "propertyManagement": "إدارة العقار",
+      "rentGuaranteeInsurance": "تأمين ضمان الإيجار",
+      "maintenanceProvision": "مخصصات الصيانة",
+      "accountant": "المحاسب",
+      "cfe": "ضريبة الأعمال",
+      "downPayment": "الدفعة المقدمة",
+      "loanAmount": "مبلغ القرض",
+      "interestRate": "سعر الفائدة",
+      "loanDuration": "المدة",
+      "applicationFees": "رسوم الطلب",
+      "guaranteeFees": "رسوم الضمان",
+      "brokerFees": "رسوم الوسيط",
+      "borrowerInsurance": "تأمين المقترض",
+      "multiInvestor": "مستثمرون متعددون",
+      "investorName": "الاسم",
+      "investorShare": "الحصة",
+      "usesCredit": "يستخدم قرض عقاري",
+      "contribution": "المساهمة",
+      "credit": "القرض",
+      "resalePrice": "سعر إعادة البيع",
+      "resaleYear": "سنة إعادة البيع",
+      "resaleFees": "رسوم إعادة البيع",
+      "taxBracket": "الشريحة الضريبية",
+      "taxRegime": "النظام الضريبي"
+    },
+    "messages": {
+      "saving": "جاري الحفظ...",
+      "unsavedChanges": "تغييرات غير محفوظة",
+      "savedAt": "تم الحفظ في",
+      "projectCreated": "تم إنشاء المشروع",
+      "projectDeleted": "تم حذف المشروع",
+      "projectSaved": "تم حفظ المشروع",
+      "importSuccess": "تم استيراد الإعلان بنجاح",
+      "importError": "خطأ في الاستيراد",
+      "linkCopied": "تم نسخ الرابط",
+      "deleteConfirm": "هل أنت متأكد من حذف هذا المشروع؟",
+      "noProjects": "لا توجد مشاريع حتى الآن",
+      "createProject": "إنشاء مشروع",
+      "newProject": "مشروع جديد",
+      "myProjects": "مشاريعي العقارية",
+      "manageSimulations": "إدارة محاكاات الاستثمار الإيجاري",
+      "cash": "نقدي",
+      "borrowed": "مقترض",
+      "fullCashPurchase": "💰 شراء نقدي 100% - بدون قرض",
+      "rendementBrut": "العائد الإجمالي",
+      "rendementNet": "العائد الصافي",
+      "rendementNetNet": "العائد الصافي الصافي",
+      "cashFlowMensuel": "التدفق النقدي الشهري",
+      "mensualite": "القسط الشهري",
+      "effortEpargne": "جهد التوفير",
+      "investissementTotal": "إجمالي الاستثمار",
+      "loyerAnnuel": "الإيجار السنوي",
+      "chargesAnnuelles": "المصاريف السنوية",
+      "impotEstime": "الضريبة المقدرة",
+      "capitalRestant": "الرصيد المتبقي",
+      "capitalRembourse": "رأس المال المسدد",
+      "interetsPayes": "الفوائد المدفوعة",
+      "cashFlowCumule": "التدفق النقدي التراكمي",
+      "plusValueBrute": "الربح الرأسمالي الإجمالي",
+      "plusValueNette": "الربح الرأسمالي الصافي",
+      "prixM2": "السعر لكل م²",
+      "tri": "معدل العائد الداخلي",
+      "van": "صافي القيمة الحالية",
+      "createFirstProject": "أنشئ مشروعك الأول لبدء محاكاة استثماراتك"
+    },
+    "buttons": {
+      "create": "إنشاء",
+      "cancel": "إلغاء",
+      "delete": "حذف",
+      "import": "استيراد",
+      "importing": "جاري الاستيراد...",
+      "exportPdf": "تصدير PDF",
+      "copyLink": "نسخ رابط المشاركة",
+      "importAnnouncement": "استيراد إعلان",
+      "addInvestor": "إضافة مستثمر",
+      "negotiationLetter": "خطاب التفاوض",
+      "createFirstProject": "إنشاء مشروعي الأول",
+      "createAndStart": "إنشاء والبدء",
+      "duplicate": "تكرار"
+    },
+    "ui": {
+      "loading": "جاري التحميل...",
+      "savedAt": "تم الحفظ في {{time}}",
+      "totalMust100": "⚠️ يجب أن يكون المجموع 100%",
+      "rate": "المعدل",
+      "totalCashPurchase": "إجمالي الدفعة الأولى (شراء نقدي)",
+      "years": "سنوات",
+      "pricePerSqm": "السعر لكل متر مربع",
+      "compare": "مقارنة",
+      "compareSelected": "مقارنة المختار",
+      "backToProjects": "رجوع",
+      "newProject": "مشروع جديد",
+      "noProjectsYet": "لا توجد مشاريع. أنشئ محاكاتك الأولى!",
+      "selectToCompare": "اختر مشروعين للمقارنة",
+      "comparison": "مقارنة",
+      "acquisition": "الاستحواذ",
+      "financing": "التمويل",
+      "yields": "العوائد",
+      "cashflow": "التدفق النقدي",
+      "resaleAfterYears": "إعادة البيع ({{years}} سنوات)",
+      "documentGenerated": "وثيقة أنشأها محاكي العقارات",
+      "investmentSummary": "ملخص الاستثمار",
+      "profitabilityIndicators": "مؤشرات الربحية",
+      "afterTaxes": "بعد الضرائب",
+      "onYears": "على مدى {{years}} سنوات",
+      "optimalDuration": "المدة المثلى",
+      "triMax": "أقصى معدل عائد داخلي",
+      "axisYears": "السنوات",
+      "modifiedOn": "تم التعديل في",
+      "totalRent": "إجمالي الإيجار",
+      "rooms": "غرف",
+      "generatedOn": "تم الإنشاء في",
+      "loanAmount": "مبلغ القرض",
+      "interestRate": "معدل الفائدة",
+      "duration": "المدة",
+      "monthlyPaymentExclInsurance": "القسط الشهري (بدون التأمين)",
+      "borrowerInsuranceYear": "تأمين المقترض",
+      "perYear": "/سنة",
+      "resaleSimulation": "محاكاة إعادة البيع",
+      "atYears": "في {{years}} سنوات",
+      "projectsSelectedForComparison": "{{count}}/2 مشاريع محددة للمقارنة",
+      "projectComparison": "مقارنة المشاريع",
+      "duplicateProject": "تكرار المشروع"
+    },
+    "projectList": {
+      "purchasePrice": "سعر الشراء",
+      "netYield": "العائد الصافي",
+      "monthlyCashflow": "التدفق النقدي الشهري"
+    },
+    "comparison": {
+      "purchasePrice": "سعر الشراء",
+      "surface": "المساحة",
+      "totalInvestment": "إجمالي الاستثمار",
+      "downPayment": "الدفعة الأولى",
+      "loanAmount": "مبلغ القرض",
+      "monthlyPayment": "القسط الشهري",
+      "grossYield": "العائد الإجمالي",
+      "netYield": "العائد الصافي",
+      "netNetYield": "العائد الصافي الصافي",
+      "monthlyCashflow": "التدفق الشهري",
+      "annualCashflow": "التدفق السنوي",
+      "grossCapitalGain": "الربح الرأسمالي الإجمالي",
+      "netCapitalGain": "الربح الرأسمالي الصافي",
+      "totalGain": "إجمالي الربح",
+      "pricePerSqm": "السعر/م²"
+    },
+    "rentalModes": {
+      "classique": {
+        "title": "📋 إيجار تقليدي غير مفروش",
+        "pros": "✅ المزايا",
+        "cons": "❌ العيوب",
+        "prosList": [
+          "إدارة بسيطة",
+          "تغيير مستأجرين قليل",
+          "عجز ضريبي ممكن"
+        ],
+        "consList": [
+          "عائد أقل",
+          "إيجارات مقيدة أحياناً"
+        ]
+      },
+      "meublee": {
+        "title": "🛋️ مفروش طويل الأمد",
+        "pros": [
+          "إيجار +10-20%",
+          "مزايا LMNP",
+          "إهلاك قابل للخصم",
+          "خصم 50%"
+        ],
+        "cons": [
+          "عقد سنة (تغيير)",
+          "تآكل الأثاث",
+          "استثمار في التأثيث"
+        ],
+        "prosList": [
+          "وضع LMNP مفيد",
+          "إيجارات أعلى"
+        ],
+        "consList": [
+          "استثمار في الأثاث",
+          "تآكل الأثاث"
+        ],
+        "prosTitle": "+ المزايا",
+        "consTitle": "− العيوب"
+      },
+      "colocation": {
+        "title": "👥 سكن مشترك",
+        "pros": [
+          "عائد مرتفع جداً",
+          "مخاطر موزعة",
+          "طلب عالي",
+          "LMNP قابل للتطبيق"
+        ],
+        "cons": [
+          "إدارة مكثفة",
+          "تغيير عالي",
+          "تجهيزات مطلوبة",
+          "إدارة نزاعات"
+        ],
+        "prosList": [
+          "عائد مرتفع جداً",
+          "لا إيجارات غير مدفوعة",
+          "دفع مقدم"
+        ],
+        "consList": [
+          "إدارة مكثفة",
+          "تغيير مستأجرين عالي",
+          "إدارة نزاعات السكان"
+        ],
+        "prosTitle": "+ المزايا",
+        "consTitle": "− العيوب"
+      },
+      "saisonniere": {
+        "title": "✈️ موسمي / Airbnb",
+        "pros": [
+          "أقصى إمكانية للعائد",
+          "مرونة",
+          "دفع مقدم",
+          "لا إيجارات غير مدفوعة"
+        ],
+        "cons": [
+          "إدارة مكثفة جداً",
+          "دخل موسمي",
+          "لوائح صارمة",
+          "رسوم عالية"
+        ],
+        "prosList": [
+          "أقصى إمكانية للعائد",
+          "وضع LMNP قابل للتطبيق"
+        ],
+        "consList": [
+          "إدارة مكثفة جداً",
+          "دخل موسمي",
+          "لوائح صارمة",
+          "رسوم عالية",
+          "تأثيث مطلوب"
+        ],
+        "prosTitle": "+ المزايا",
+        "consTitle": "− العيوب"
+      },
+      "nue": {
+        "title": "🏠 إيجار غير مفروش",
+        "prosTitle": "+ المزايا",
+        "consTitle": "− العيوب",
+        "pros": [
+          "إدارة بسيطة",
+          "عقد 3 سنوات (استقرار)",
+          "تغيير مستأجرين قليل",
+          "عجز ضريبي ممكن"
+        ],
+        "cons": [
+          "عائد أقل",
+          "إيجارات مقيدة أحياناً",
+          "ضرائب ثقيلة"
+        ]
+      }
+    },
+    "sliders": {
+      "vacancyRate": "معدل الشغور: {{value}}%",
+      "platformCommission": "عمولة المنصة: {{value}}%",
+      "concierge": "خدمة الكونسيرج: {{value}}%",
+      "propertyManagement": "إدارة العقار: {{value}}%",
+      "gliInsurance": "تأمين GLI (إيجارات غير مدفوعة): {{value}}%"
+    },
+    "dialogs": {
+      "createProject": "مشروع جديد",
+      "importAnnouncement": "استيراد إعلان",
+      "importDescription": "الصق رابط إعلان عقاري لملء الحقول تلقائياً.",
+      "importPlaceholder": "https://www.leboncoin.fr/ventes_immobilieres/...",
+      "supportedPlatforms": "المنصات المدعومة: LeBonCoin, SeLoger, Bien'ici, Logic-Immo",
+      "deleteConfirmTitle": "حذف المشروع؟",
+      "deleteConfirmMessage": "لا يمكن التراجع عن هذا الإجراء. سيتم حذف المشروع \"{{name}}\" نهائياً.",
+      "duplicateProject": "تكرار المشروع",
+      "duplicateDescription": "أدخل اسمًا لنسخة المشروع."
+    },
+    "pdf": {
+      "purchasePrice": "سعر الشراء",
+      "surface": "المساحة",
+      "totalInvestment": "إجمالي الاستثمار",
+      "downPayment": "الدفعة الأولى",
+      "grossYield": "العائد الإجمالي",
+      "netYield": "العائد الصافي",
+      "netNetYield": "العائد الصافي الصافي",
+      "afterTaxes": "بعد الضرائب",
+      "tri": "معدل العائد الداخلي",
+      "onYears": "على مدى {{years}} سنوات",
+      "monthlyCashflow": "التدفق النقدي الشهري",
+      "monthlyPayment": "القسط الشهري",
+      "annualNetRent": "الإيجار الصافي السنوي",
+      "annualCharges": "الرسوم السنوية",
+      "resalePrice": "سعر إعادة البيع",
+      "netCapitalGain": "الربح الرأسمالي الصافي",
+      "totalGain": "إجمالي الربح",
+      "optimalDuration": "المدة المثلى",
+      "triMax": "أقصى معدل عائد داخلي",
+      "investmentSummary": "ملخص الاستثمار",
+      "profitabilityIndicators": "مؤشرات الربحية",
+      "loanAmount": "مبلغ القرض",
+      "interestRate": "معدل الفائدة",
+      "duration": "المدة",
+      "borrowerInsurance": "تأمين المقترض",
+      "grossCapitalGain": "الربح الرأسمالي الإجمالي"
+    },
+    "charts": {
+      "years": "السنوات",
+      "loanAmortization": "إطفاء القرض",
+      "remainingCapital": "رأس المال المتبقي",
+      "capitalRepaid": "رأس المال المسدد",
+      "interestPaid": "الفوائد المدفوعة",
+      "cumulativeCashflow": "التدفق النقدي التراكمي",
+      "cumulativeCF": "التدفق التراكمي",
+      "triEvolution": "تطور معدل العائد الداخلي حسب المدة",
+      "investmentEvolution": "تطور الاستثمار",
+      "netWealth": "صافي الثروة",
+      "propertyValueSubtitle": "قيمة العقار - رأس المال المتبقي (مع +2%/سنة تقدير)",
+      "cashflowSubtitle": "التدفق النقدي التراكمي منذ الدفعة الأولى",
+      "capitalInterestDistribution": "توزيع رأس المال / الفوائد سنوياً",
+      "propertyValue": "قيمة العقار"
+    },
+    "stressTest": {
+      "title": "📉 اختبار الإجهاد",
+      "description": "محاكاة تأثير السيناريوهات السلبية على استثمارك.",
+      "vacancyIncrease": "زيادة الشغور",
+      "rentDecrease": "انخفاض الإيجار",
+      "rateIncrease": "زيادة المعدل",
+      "priceDecrease": "انخفاض السعر",
+      "scenario": "السيناريو",
+      "baseCase": "الحالة الأساسية",
+      "stressed": "مضغوط",
+      "impact": "التأثير"
+    },
+    "coinvestment": {
+      "distributionByInvestor": "التوزيع حسب المستثمر",
+      "contribution": "المساهمة",
+      "investment": "الاستثمار",
+      "rentPerYear": "الإيجار/سنة",
+      "chargesPerYear": "الرسوم/سنة",
+      "monthlyCF": "التدفق الشهري",
+      "annualCF": "التدفق السنوي"
+    },
+    "visitDocs": {
+      "announcement": "الإعلان",
+      "compromise": "عقد البيع",
+      "diagnostics": "التشخيصات",
+      "photos": "الصور",
+      "other": "أخرى"
+    }
+  }
+}

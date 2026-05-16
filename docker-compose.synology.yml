@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: simulateur-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: simulateur
+      POSTGRES_PASSWORD: simulateur_pwd_2026
+      POSTGRES_DB: simulateur
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U simulateur']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - simulateur-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: simulateur-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://simulateur:simulateur_pwd_2026@postgres:5432/simulateur?schema=public
+      NODE_ENV: development
+      IS_OFFLINE: "true"
+      COGNITO_BYPASS_OFFLINE: "true"
+      EMAIL_BYPASS_OFFLINE: "true"
+      S3_BYPASS_OFFLINE: "true"
+    ports:
+      - "3011:3001"
+      - "3012:3002"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - simulateur-net
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: simulateur-frontend
+    restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: ""
+      NODE_ENV: production
+    ports:
+      - "3010:3000"
+    depends_on:
+      - backend
+    networks:
+      - simulateur-net
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  simulateur-net:
+    driver: bridge
