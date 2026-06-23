@@ -1,5 +1,7 @@
 # Base SaaS Portal
 
+![Simulateur Immo Screenshot](screenshot.png)
+
 A production-ready, reusable SaaS template featuring a React 19 frontend with server-side rendering, a serverless Node.js backend on AWS, and comprehensive enterprise features including payment processing, GDPR compliance, and more.
 
 ## 🏗 Architecture Overview
